@@ -233,6 +233,44 @@ click(q("imp-continue"));
 check("importing the same files again finds nothing new", !!(await until(() => text("imp-sum-New") === "0" && text("imp-sum-Already here (skipped)") === "3", 8000)));
 click(q("imp-close"));
 
+// ---------- The Hoard, round B3 (app 0.14.0): Goals, fake numbers only ----------
+const dataRows = () => backend.rows("budget_dataenc").length;
+click(q("hx-tab-goals"));
+check("Goals opens empty (no Rivian numbers yet) with its three views", !!(await until(() => q("goal-empty") && q("goal-view-math") && q("goal-view-cost") && q("goal-view-progress"))));
+click(q("gv-M!C8"));
+await until(() => q("gi-input"));
+type(q("gi-input"), "123457");
+click(q("gi-save"));
+check("a typed Stretch Goal fills the heading exactly as the sheet wrote it (no comma)", !!(await until(() => text("rv-C20") === "$123457 / Year")), text("rv-C20"));
+const before3 = dataRows();
+check("the Goals settings reach the Sheet as one scrambled row with a neutral id", !!(await until(() => dataRows() >= 1 && backend.rows("budget_dataenc").some((r) => r.Id === "hx-goals-1"), 8000))
+  && !/123457|rivian|Rivian|goalin/.test(JSON.stringify(backend.rows("budget_dataenc"))), String(before3));
+click(q("app-settings"));
+await until(() => q("hx-set-demo"));
+click(q("hx-set-demo"));
+click(q("back"));
+click(q("hx-tab-goals"));
+check("demo: the Rivian tool runs live with made-up numbers", !!(await until(() => q("hx-demo-banner") && text("rv-C13") === "$100,000 / Year" && /^If I save half of my monthly increase @ \$100,000\/year in a HYSA = \$[\d,]+ down payment/.test(text("rv-B64")))), text("rv-C13"));
+const e8 = text("rv-E8");
+click(q("gv-M!C5"));
+await until(() => q("gi-input"));
+type(q("gi-input"), "104000");
+click(q("gi-save"));
+check("changing Goal recalculates the monthly Rivian savings and the headings", !!(await until(() => text("rv-C13") === "$104,000 / Year" && text("rv-E8") !== e8)));
+click(q("goal-view-cost"));
+check("What did it cost you: the all-in sentence and the formula check", !!(await until(() => /^With the Miata sold and the \$[\d,]+ down payment, the all-in cost over 7 years is about \$[\d,]+00:$/.test(text("rc-B2")) && q("rc-check"))), text("rc-B2"));
+click(q("goal-view-progress"));
+check("Progress: plan vs actual with ahead / behind", !!(await until(() => /(Ahead|Behind) by \$[\d,]+/.test(text("gp-word")) && q("gp-chart"))), text("gp-status"));
+await sleep(300);
+check("demo Goals wrote nothing to the Sheet", dataRows() === before3 || backend.rows("budget_dataenc").every((r) => !/demo/.test(r.Id)));
+click(q("app-settings"));
+await until(() => q("hx-clear-demo"));
+click(q("hx-clear-demo"));
+click(q("back"));
+click(q("hx-tab-goals"));
+click(q("goal-view-math"));
+check("Clear demo data brings the real Goals back", !!(await until(() => !q("hx-demo-banner") && text("rv-C20") === "$123457 / Year")), text("rv-C20"));
+
 w.location.hash = "#/settings";
 await until(() => q("vault-toggle-cookbook"));
 click(q("vault-toggle-cookbook"));

@@ -11,6 +11,7 @@ import Plan from "./Plan.jsx";
 import Balances from "./Balances.jsx";
 import Later from "./Later.jsx";
 import Transactions from "./Transactions.jsx";
+import Goals from "./Goals.jsx";
 
 export const SECTIONS = [
   ["overview", "Overview", LayoutDashboard], ["plan", "Plan", ListChecks], ["transactions", "Transactions", Receipt],
@@ -30,6 +31,7 @@ export default function App() {
   else if (tab === "plan") body = <Plan records={records} month={month} setMonth={setMonth} demoOn={demoOn} />;
   else if (tab === "transactions") body = <Transactions records={records} month={month} setMonth={setMonth} demoOn={demoOn} />;
   else if (tab === "balances") body = <Balances records={records} month={month} setMonth={setMonth} />;
+  else if (tab === "goals") body = <Goals records={records} />;
   else body = <Later section={tab} />;
 
   return (

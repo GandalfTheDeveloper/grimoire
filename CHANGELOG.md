@@ -21,6 +21,16 @@
 | Super Shrexy fixes: tablet screen stays on, phone trash buttons | 0.11.1 | 0.7.0 (unchanged: no Apps Script update) |
 | New app: The Hoard, round B1 | 0.12.0 | 0.8.0 (Apps Script update needed) |
 | The Hoard, round B2: imports | 0.13.0 | 0.8.0 (unchanged: no Apps Script update) |
+| The Hoard, round B3: Goals (Rivian tool) | 0.14.0 | 0.8.0 (unchanged: no Apps Script update) |
+
+## App 0.14.0 / Backend 0.8.0 (unchanged) — The Hoard, round B3: Goals
+- **Goals** section: the Rivian tool, ported word for word from the spreadsheet's two tabs and made live, in three views: **Rivian Math**, **What did it cost you**, **Progress**.
+- **Every typed number is a white underlined value**: tap it to change it, see the sheet's number, or go **Back to the sheet's number**. Percents are typed as percents. Everything else recalculates, including every generated sentence.
+- **What did it cost you** is now formulas instead of typed figures; a **Formula check** card compares each one with the number typed on the sheet (all within 1% at the sheet's inputs).
+- **Use my Plan's income** (off by default): Current and Take home after tax follow the Plan's income for this month.
+- **Progress:** planned Rivian savings (monthly amount at the after-tax HYSA rate) against an account's month-end balance or numbers you type, with "Ahead / Behind by $X" and a chart.
+- **Demo mode** has a made-up Rivian tool and five months of made-up progress.
+- A small **B3 add-on seed file** (sent in the chat, kept outside the repo) brings the few numbers that were written inside sentences on the sheet.
 
 ## App 0.13.0 / Backend 0.8.0 (unchanged) — The Hoard, round B2: imports
 - **Transactions** section. **Import CSV files**: pick your spending export and your checking account history (and the savings history if you like), several at once, on the computer or the phone (Files). Read on the device only; the files are never stored or sent.

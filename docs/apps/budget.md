@@ -1,6 +1,6 @@
 # The Hoard — budget app spec (`budget`)
 
-> **Status: approved by Isaac 2026-11-23 (charter v1.7). Round B1 built 2026-11-23 (app 0.12.0, backend 0.8.0). Round B2 (imports) built 2026-11-23 (app 0.13.0, backend unchanged at 0.8.0); device checks N1–N3 passed 2026-11-23, including a real import. B3 next.**
+> **Status: approved by Isaac 2026-11-23 (charter v1.7). Round B1 built 2026-11-23 (app 0.12.0, backend 0.8.0). Round B2 (imports) built 2026-11-23 (app 0.13.0, backend unchanged at 0.8.0); device checks N1–N3 passed 2026-11-23, including a real import. Round B3 (Goals) built 2026-11-23 (app 0.14.0, backend unchanged at 0.8.0). B4 next.**
 > This file lives in the **public** GitHub repo, so it never contains personal figures (income, balances, amounts, merchant names, account names or numbers). All of those are data, entered or imported in the app and stored encrypted in the Sheet. Examples below are generic.
 
 ---
@@ -129,7 +129,9 @@ Envelope per charter: `Id, CreatedAt, UpdatedAt, SyncedAt, Deleted, SchemaVersio
 | `account` | `name, kind, order, archived` | Kinds: checking, savings, card, brokerage, ira, hsa, k401, home, mortgage, otherAsset, otherDebt. Card, mortgage, otherDebt are owed (subtracted) |
 | `bal` | `accountId, month (yyyy-MM), amount` | Manual balance. Owed amounts typed positive. A month with no entry carries the latest earlier one forward (never backward) |
 | `rule` | see 4.5 | Read by the B2 rules engine. Rules learned in the app add `on: "desc"` (match the short description) |
-| `goal` | as given | Stored by the seed import; read from B3 |
+| `goal` | as given | Stored by the seed import; read from B3. Several may exist (the B3 add-on seed adds the numbers that were written inside sentences, under the sheet name `extra`); they merge by cell, later records winning |
+| `goalin` | `tool, values { "M!C5": n, … }, linkIncome, track { source (account / manual), accountId, start (yyyy-MM), baseline }` | The Goals screen's own settings and edits (B3). One per tool; new id `hx-goals-1` (neutral, because ids are readable in the Sheet). Edits win over the seed's numbers; "back to the sheet's number" deletes the edit |
+| `goalbal` | `tool, month, amount` | A typed savings-tracker entry (B3). Newest edit for a month wins |
 | `profile` | `name, kind (spend / hist), headerKey, map { field: header }, sign (type / negativeOut / positiveOut / debitCredit), dateFmt (mdy / dmy)` | A column mapping saved from the mapper (B2). Recognised by the exact header row |
 | `acctmap` | `key, accountId` | Which app account a file's account text belongs to. Long digit runs are cut to `…1234` before saving; `accountId` "" = not one of my accounts |
 | `batch` | `at, files [{ kind, rows }], ranges [{ kind, name, accounts, from, to }], summary` | One import. Coverage ("no data" vs actual) comes from the `spend` ranges |
@@ -175,7 +177,7 @@ Ordered list. A rule matches on original description (contains / pattern), optio
 |---|---|---|
 | **B1** | App shell, vault records, Plan (income, sections, lines, cadence, effective dates), Balances (manual), Overview (plan only), demo mode, seed import | Seed imported on phone; plan matches the spreadsheet; demo passes on phone, tablet, computer |
 | **B2** | Imports (both formats + mapper), dedupe, transfers, refunds, rules engine, review list, splits, coverage/"no data", automatic balances, Overview plan vs actual | A demo quarter imports correctly; a real import reviewed on device. **Built 2026-11-23 (app 0.13.0); device checks passed 2026-11-23** |
-| **B3** | Goals: Rivian port + progress tracker | Every typed number reproduced within rounding (or Isaac picked) |
+| **B3** | Goals: Rivian port + progress tracker | Every typed number reproduced within rounding (or Isaac picked). **Built 2026-11-23 (app 0.14.0)** |
 | **B4** | Retirement | Hand-checked scenarios match; save/pin works across devices |
 | **B5** | Mortgage (loan, escrow history, what-ifs, break-even) + market tab via Apps Script | Charter addition approved; chart shows real FRED history |
 
@@ -232,8 +234,29 @@ Ordered list. A rule matches on original description (contains / pattern), optio
 | The 12-month actual chart's third bar is In − Spent | Balance-based saved needs balances for every month; the tile uses balances when it can |
 | Automatic balances show in plain ink, typed ones in white | White means typed; gold already means saving |
 
+### 5.6 What B3 built (app 0.14.0, backend unchanged)
+- **Goals section** with three views: **Rivian Math**, **What did it cost you**, **Progress** (the open view is device-only, `grimoire:budget:goalview`).
+- **Rivian Math:** both sheet tabs' structure in sheet order: goals block, the two salary breakdowns, the five down-payment scenarios × two prices (one table each), the generated sentences, Assumptions, tax calc, HYSA, both year-by-year tables (scroll sideways on the phone), minimum salary. Every typed cell is a white underlined number: tap → editor with the sheet's value and **Back to the sheet's number**. Percent inputs are typed as percents. Colors: blue = take-home, red = taxes, spending and car costs, gold = 401K and Rivian savings, white = typed.
+- **Engine** (`rivian.js`, pure): inputs keyed by cell (`M!` main tab, `W!` "What did it cost you", `X!` numbers that lived inside sentences); formulas carry the sheet's cell names in comments; Excel `PMT`, `FV` and `TEXT(x,"$#,##0")` rounding (half away from zero) reproduced. A missing input shows "–", never a guess. Sentences in `rivianText.js`, word for word, numbers filled live; labels that named a goal salary or price carry it live (`{C5k}`), so no figure is in the code.
+- **What did it cost you as formulas:** savings = monthly Rivian savings × months saving; Miata = sale value; upfront, loan (× term), insurance (× term) from the first-price "half the raise + Miata" scenario; running costs typed. **Invested instead:** the same money on the same schedule (savings monthly while saving; Miata + upfront in the purchase month; loan + insurance monthly for the term; running costs spread evenly from purchase to the end), deposits at month end, yearly return compounded monthly ((1+r)^(1/12)), valued at the end of 2033 (month 84). **Untouched:** grows at the second row's return; today's dollars deflate at the inflation assumption over 7 + N years (2026 base); income = 4% rule; Age 65 uses age in 2026. **Formula check** card compares each formula with the typed number from the seed.
+- **Use my Plan's income** switch (off by default): Current = Plan gross per year, Take home = Plan take-home per year, for this month. Linked values show turquoise; the tool's own values are kept for when it is turned off.
+- **Progress:** planned = monthly Rivian savings at the after-tax HYSA rate from the start month (default Jan 2027) for the months saving; actual = an account's month-end balance (typed, imported or derived) minus a baseline, or typed monthly entries. "Ahead / Behind by $X" for the latest month with a number; chart: planned white (a target), actual gold.
+- **Demo:** made-up Rivian numbers (public 2026 tax figures), "typed" check figures generated as the live values rounded to $100, five months of typed progress.
+- **B3 add-on seed** (one goal record, outside the repo) carries the numbers that were inside sentences.
+
+### 5.7 B3 decisions
+| Decision | Reasoning |
+|---|---|
+| Checked outside the repo against the real sheet: all 191 calculated cells on the main tab identical; 31 of 33 sentences identical | The other two differ only by rounding (a cent-level figure shown whole; a thousands figure rounding up), both under 1% |
+| The schedule for "invested instead" was fitted to the typed table (max 0.3% off) | The sheet's figures had no formula; this was the only schedule tried that matched all three rows within 1% |
+| Isaac chose formulas for the three untouched-table cells that landed 1–2% off his typed values | Keeps the whole table live and consistent |
+| Sheet wording lives in the code (Isaac's choice); every number arrives in records | Simplest, works without extra files; the public repo shows sentences, never figures |
+| The two unlabeled side calculations on the main tab were not ported | Scratch cells with typed numbers and no label |
+| Settings record id is neutral (`hx-goals-1`) | Record ids are readable in the Sheet's Id column |
+| "Behind" is white, not red; the formula check flags >1% with bold, not red | Red means spending |
+
 ## 5.5 Rivian formula check (B3)
-For each typed number on "What did it cost you" (all-in total, invested-instead table, untouched-years table, per-month figure), build the formula, compute at current inputs, and compare. Within ~1%: keep the formula. Further off: show Isaac both and he picks.
+For each typed number on "What did it cost you" (all-in total, invested-instead table, untouched-years table, per-month figure), build the formula, compute at current inputs, and compare. Within ~1%: keep the formula. Further off: show Isaac both and he picks. **Done in B3 (5.6, 5.7); the in-app Formula check card repeats it against the seed's typed numbers.**
 
 ---
 
@@ -257,4 +280,8 @@ For each typed number on "What did it cost you" (all-in total, invested-instead 
 - **B2:** months inside a file's date range with no rows count as $0 spent, by design. Adjust the range in the summary if the export covered less.
 - The spending export might include card payments or transfers in some months (October had none). Rules must recognize them as transfers.
 - Accounts without exports (brokerage, robo account, HSA, 401(k)) depend on manual monthly balances.
+- **B3:** the Goals settings are one record, so editing two different Rivian inputs on two devices before they sync keeps only the newer device's set. Edit on one device at a time.
+- **B3:** "invested instead" always values at the end of 2033 (month 84), as the sheet's wording says; if months saving + loan term run past that, the horizon stretches to cover them but the wording still says 2033.
+- **B3:** the years in the wording (2027–2029, 2033) are the sheet's and do not move with the months-saving input.
+- **Pre-existing (B1 seed), found in B3:** the B1 seed file gave records readable ids (e.g. `seed-line-<name>`, `seed-goal-<tool>`), and record ids are readable in the Sheet's Id column, so line names show there in plain text even though every Payload is encrypted. Fix in a later round: re-save those records under random ids (and mark the old ones deleted).
 - **Open:** mortgage loan details entered at B5. Optional monthly market brief written by Claude as a separate doc (public data only), decided at B5.

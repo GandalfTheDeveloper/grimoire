@@ -321,3 +321,29 @@ If anything doesn't match, tell me the step number and what you saw instead.
 8. In your Google Sheet, the new tab **budget_txenc** has only the envelope columns and scrambled **Payload** text, and there is **no** tab called **budget_tx**.
 9. Delete the CSV files from Downloads (and empty the Recycle Bin), or move them somewhere private.
 10. Tell Claude "N3 passed" or the step number and the words on screen (no real numbers or names).
+
+## O. App 0.14.0: The Hoard, round B3 (Goals: the Rivian tool). No Apps Script update needed (backend stays 0.8.0)
+
+### O1. Versions (phone)
+1. Open **Grimoire**. If an **Update available** banner shows, tap **Update now**. At the bottom of the home screen, **Build** should start with **0.14.0**.
+2. Open The Hoard and tap **Goals** (swipe the section row left to reach it). You should see three buttons at the top: **Rivian Math**, **What did it cost you**, **Progress**, not the "Round B3" placeholder.
+
+### O2. Demo (do on the phone, the tablet AND the computer)
+1. Tap the **gear**, tick **Demo mode**, tap the **back arrow**, tap **Goals**.
+2. **Rivian Math**: the headings read **$100,000 / Year** and **$110000 / Year** (the second has no comma, matching how that heading was typed on the sheet). Every white underlined number is one you can change.
+3. Tap the underlined **$100,000.00** next to **Goal**. A panel says "On the sheet: $100,000.00". Type `104000`, tap **Save**. The heading becomes **$104,000 / Year** and the sentences below it change.
+4. Tap it again and tap **Back to the sheet's number**. Everything goes back.
+5. Tick **Use my Plan's income…**. **Take home after tax** turns turquoise and shows **$62,400.00** (the demo Plan's take-home). Untick it: it goes back to **$56,000.00**.
+6. Tap **What did it cost you**. The first sentence starts "With the Miata sold and the $…"; at the bottom, **Formula check** opens a table where every **Difference** is under 1%.
+7. Tap **Progress**: "Behind by $…" in white (not red: red means spending), a chart with a white **Planned** line and a gold **Actual** line, then one row per month. Tap a month that says **no data**, type `5000`, tap **Save**: that row shows $5,000.
+8. The tables scroll sideways on the phone instead of spilling off the screen. Then gear, **Clear demo data**.
+
+### O3. Your Rivian numbers (phone, after M5 has passed)
+**What did it cost you** needs a few numbers that were written inside sentences on the sheet. They come in a small second seed file, **the-hoard-seed-b3.json**, sent separately in the chat. It holds personal figures: keep it **out** of the grimoire folder.
+1. Get **the-hoard-seed-b3.json** onto the phone (AirDrop it to yourself or save it to Files), not into the grimoire folder.
+2. In The Hoard (demo mode off, unlocked), tap the **gear**. Under **Import seed file (one time)**, tap **Choose File**, then **Browse**, and pick **the-hoard-seed-b3.json**.
+3. You should see "The file holds: 1 goal inputs (Goals tab)". Tap **Import**, then the **back arrow**.
+4. **Goals** → **Rivian Math**: compare with the sheet. Headings, table numbers and sentences should match, apart from the known rounding differences listed in the B3 chat.
+5. **What did it cost you**: open **Formula check**. Every difference should be within 1%.
+6. Delete **the-hoard-seed-b3.json** from the phone (Files: press and hold it, **Delete**) and from the computer (then empty the Recycle Bin).
+7. Tell Claude "O3 passed", or the step number and the words on screen. Don't paste real figures or screenshots showing them.

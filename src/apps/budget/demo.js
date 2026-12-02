@@ -3,6 +3,7 @@
 // changed budget amount part-way through, so effective dates can be seen working.
 import { addMonths, monthOf, round2 } from "./plan.js";
 import { toCsv } from "./csv.js";
+import { CHECKS, computeRivian, inputValues } from "./rivian.js";
 import { SPEND_HEADERS, HIST_HEADERS } from "./imports.js";
 
 export function demoRecords(now = new Date()) {
@@ -70,6 +71,23 @@ export function demoRecords(now = new Date()) {
     }
   }
   out.push(...demoRulesAndMaps(t));
+  // Goals (round B3): a made-up Rivian tool. Tax figures are the public 2026 ones; everything else is invented.
+  const G = (sheet, vals) => Object.fromEntries(Object.entries(vals).map(([k, v]) => [`${sheet}!${k}`, { value: v, label: "", assumption: false }]));
+  out.push(rec("goal", { tool: "rivian", source: "demo", cells: {
+    ...G("Rivian Math and Future Projecti", { C2: 70000, C3: 56000, C5: 100000, C8: 110000, C28: 0, H28: 0, C29: 4000, H29: 4500, C31: 250, H31: 280,
+      C35: 10000, H35: 10000, C42: 20000, H42: 20000, F70: 16100, F71: 12400, F72: 50400, F73: 105700, F74: 201775, F75: 0.062, F76: 184500, F77: 0.0145,
+      F78: 0.03, F79: 0, F80: 0.04, F81: 0.22, F82: 24, F83: 0.07, F84: 60, F85: 9000, F86: 50000, F87: 60000, F88: 0.05, F89: 10000 }),
+    ...G("What did it cost you", { C10: 700, C11: 3000, C12: 2800, C13: 1200, B19: 0.05, B20: 0.07, B21: 0.1, B31: 15, B32: 20, B33: 25, B34: 30 }),
+    ...G("extra", { extrasLow: 2000, extrasHigh: 5000, resale: 22000, resaleYears: 5, age2026: 31, origHigh: 40000, origLow: 31000 }),
+  } }, "demo-goal-rivian"));
+  // "typed" figures for the formula check: the live values rounded to $100, as the sheet's were
+  const goalRec = out[out.length - 1];
+  const live = computeRivian(inputValues([goalRec]));
+  for (const [key, , get] of CHECKS) goalRec.data.cells[`What did it cost you!${key.slice(2)}`] = { value: Math.round(get(live) / 100) * 100, label: "", assumption: false };
+  const gStart = addMonths(m0, -5);
+  out.push(rec("goalin", { tool: "rivian", values: {}, linkIncome: false, track: { source: "manual", accountId: "", start: gStart, baseline: 0 } }, "demo-goalin-rivian"));
+  [900, 1750, 2700, 3500, 4300].forEach((amount, i) => out.push(rec("goalbal", { tool: "rivian", month: addMonths(gStart, i), amount }, `demo-goalbal-${i}`)));
+
   return out;
 }
 

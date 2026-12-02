@@ -19,7 +19,13 @@
 //   bal      a manual balance: { accountId, month: "YYYY-MM", amount }  (owed amounts entered as positive)
 //   rule     a sorting rule (spec 4.5): { order, pattern, action, months?, amountMin?, amountMax?,
 //            firstEachMonth?, account?, days?, on? ("desc" = test the short description), note? }
-//   goal     goal-tool inputs (used from round B3; may arrive early in the seed file)
+//   goal     goal-tool inputs from the seed: { tool: "rivian", source, cells: { "<sheet>!<cell>": { value, label,
+//            assumption } } }. Several may exist (the B3 add-on brings numbers that were inside sentences);
+//            they merge by cell, later records winning (rivian.js goalCells).
+//   goalin   the Goals screen's own settings, one record per tool (new ones get the neutral id hx-goals-1; newest wins if two exist):
+//            { tool, values: { "M!C5": number, ... } (edits over the seed's numbers), linkIncome (off by default),
+//              track: { source: "account" | "manual", accountId, start: "YYYY-MM", baseline } }
+//   goalbal  a typed progress entry for the savings tracker: { tool, month: "YYYY-MM", amount }
 //   profile  a saved column mapping for a bank file the app did not recognise:
 //            { name, kind: "spend" | "hist", headerKey, map: { field: header }, sign, dateFmt }
 //   acctmap  which app account a file's account belongs to: { key (account text, long numbers cut to the
@@ -32,7 +38,7 @@ export const COLLECTIONS = [
   { name: "data", fields: RECORD_FIELDS },
   { name: "tx", fields: RECORD_FIELDS },
 ];
-export const TYPES = ["section", "linev", "income", "account", "bal", "rule", "goal", "profile", "acctmap", "batch", "idkey", "tx"];
+export const TYPES = ["section", "linev", "income", "account", "bal", "rule", "goal", "profile", "acctmap", "batch", "idkey", "tx", "goalin", "goalbal"];
 // Which collection a record type lives in.
 export const collOf = (type) => (type === "tx" ? "tx" : "data");
 

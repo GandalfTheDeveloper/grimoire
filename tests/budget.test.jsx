@@ -250,7 +250,7 @@ describe("The Hoard screens", () => {
     fireEvent.click(await screen.findByTestId("plan-add-standard"));
     for (const s of ["House/Car", "Saving", "Subscriptions", "Staples", "Spending", "One-time/Annual"]) expect(await screen.findByTestId(`section-${s}`)).toBeTruthy();
     fireEvent.click(screen.getByTestId("hx-tab-goals"));
-    expect(screen.getByTestId("hx-later-goals").textContent).toMatch(/B3/);
+    expect(await screen.findByTestId("goal-empty")).toBeTruthy();
   });
 
   it("income, a line, and a change from next month that leaves this month alone", async () => {

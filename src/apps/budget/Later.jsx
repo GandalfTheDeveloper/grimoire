@@ -2,7 +2,6 @@
 const TEXT = {
   mortgage: ["Round B5", "Loan, escrow history, extra-principal what-if, refinance break-even and the market tracker."],
   retirement: ["Round B4", "FIRE calculator with saved scenarios and one pinned Current plan."],
-  goals: ["Round B3", "The Rivian tool, ported word for word and made live, with a savings tracker."],
 };
 export default function Later({ section }) {
   const [round, text] = TEXT[section] || ["Later", ""];

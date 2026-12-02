@@ -60,4 +60,4 @@ export async function importSeed(parsed, existingIds, put) {
   return { added, skipped };
 }
 
-export const SEED_TYPE_TEXT = { section: "sections", linev: "plan line versions", income: "income versions", account: "accounts", bal: "balances", rule: "sorting rules (used from round B2)", goal: "goal inputs (used from round B3)" };
+export const SEED_TYPE_TEXT = { section: "sections", linev: "plan line versions", income: "income versions", account: "accounts", bal: "balances", rule: "sorting rules (used from round B2)", goal: "goal inputs (Goals tab)" };
