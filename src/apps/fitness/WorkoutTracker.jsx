@@ -11,7 +11,7 @@ import { addDays, addMonths, dayName } from "./dates.js";
 import { MonthSlide, ProgressSlide, SLIDE_DEFS, TodaySlide, WeekSlide } from "./slides.jsx";
 import { PlanEditorModal, SettingsModal } from "./modals.jsx";
 import { LogEntryView } from "./LogEntryView.jsx";
-import { applyItems, importLocalPlan, importOldTabs, journalAdd, journalDone, loadAll, recoverJournal, savePlanOverride } from "./data.js";
+import { applyItems, importLocalPlan, journalAdd, journalDone, loadAll, recoverJournal, savePlanOverride } from "./data.js";
 
 export const connected = () => { const c = loadSyncConfig(); return !!(c.url && c.key); };
 
@@ -107,9 +107,8 @@ export default function WorkoutTracker() {
       setAppPending("fitness", 0); // the old on-device queue no longer exists; the dot now counts records
       await reload();
       setHydrated(true);
-      // One-time copy of the old Sheet tabs into the new records, then a normal sync.
-      try { if (connected()) await importOldTabs(true); } catch (err) { setSyncMsg(`Couldn't read your old data yet (${err.message}), will try again`); }
-      await reload();
+      // Phase 3 (0.14.1): the one-time copy of old Shrexy's tabs is gone. Every device imported them in 0.8.0,
+      // and the history now lives in fitness_* records, which a new or wiped device downloads like any other.
       sync.syncNow("open");
     })();
     return () => { mountedRef.current = false; };
@@ -179,7 +178,6 @@ export default function WorkoutTracker() {
         setSyncMsg(itemsToSave ? "Saved locally. Add your script address and key in Grimoire's Settings to sync" : "Add your script address and key in Grimoire's Settings first.");
         return { ok, fail: mine() };
       }
-      try { await importOldTabs(true); } catch { /* shown by the sync below if the connection is the problem */ }
       await sync.syncNow("open");
       await reload();
       const left = mine();

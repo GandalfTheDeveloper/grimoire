@@ -35,7 +35,7 @@ You should see a line ending in `main -> main`. Then do steps 5 to 8 of A (open 
 ## C. Undo a bad backend update (Apps Script)
 1. Open your Grimoire Sheet, click **Extensions**, then **Apps Script**.
 2. Click **Deploy** (top right), then **Manage deployments**.
-3. Click the **pencil** icon on the **Grimoire** deployment. **Never touch the old Shrexy deployment.**
+3. Click the **pencil** icon on the **Grimoire** deployment. (The old Shrexy deployment was archived in Phase 3; never un-archive it.)
 4. Open the **Version** dropdown and pick the **previous version** (a lower number, look at the date and description).
 5. Click **Deploy**, then **Done**. The script address does not change.
 6. On a device, tap the **gear**, **Connection**, **Save and test**. You should see "Connected. Backend version …" showing the older version.

@@ -20,18 +20,16 @@ function makeSheet({ down = false } = {}) {
   const be = createBackend({ key: KEY });
   for (const [tab, h] of Object.entries(H)) { const sh = be.ss.insertSheet(tab); sh.getRange(1, 1, 1, h.length).setValues([h]); }
   const put = (tab, row) => { const sh = be.tab(tab); const r = sh.getLastRow() + 1; sh.getRange(r, 1, 1, row.length).setValues([row]); };
-  const calls = { posts: [], keepalive: 0, urls: new Set(), gets: 0 };
+  const calls = { posts: [], keepalive: 0, urls: new Set() };
   const fetch = async (url, init = {}) => {
     calls.urls.add(url);
     if (down) throw new TypeError("offline");
     const body = JSON.parse(init.body);
     calls.posts.push(body);
     if (init.keepalive) calls.keepalive++;
-    if (body.action === "fitness_getAll") calls.gets++;
     return be.fetch(url, init);
   };
-  const all = () => be.post({ key: KEY, action: "fitness_getAll" });
-  return { be, put, calls, fetch, rows: (t) => be.rows(t), all };
+  return { be, put, calls, fetch, rows: (t) => be.rows(t) };
 }
 
 let startSpy, shrexy;
@@ -64,9 +62,9 @@ describe("storage", () => {
     window.localStorage.setItem("settings", JSON.stringify({ apiUrl: "https://old.example/exec", apiKey: "OLDKEY" }));
     window.localStorage.setItem("queue", JSON.stringify([{ action: "logDaily", data: { Date: "2026-01-01" } }]));
     seedConn();
-    shrexy.put("DailyLog", ["2026-11-01", 190, "Complete", "", "FALSE"]);
     await open();
-    await waitFor(() => expect(tab("daily").length).toBe(1));
+    await screen.findByPlaceholderText("body weight");
+    await settle();
     expect(window.localStorage.getItem("settings")).toBe(JSON.stringify({ apiUrl: "https://old.example/exec", apiKey: "OLDKEY" }));
     expect(window.localStorage.getItem("queue")).toBe(JSON.stringify([{ action: "logDaily", data: { Date: "2026-01-01" } }]));
     for (const k of Object.keys(window.localStorage)) if (!["settings", "queue"].includes(k)) expect(k.startsWith("grimoire:")).toBe(true);
@@ -84,7 +82,7 @@ describe("one connection for all of Grimoire", () => {
   it("every request goes to Grimoire's address with Grimoire's key, and Fitness settings has no address or key box", async () => {
     seedConn();
     await open();
-    await waitFor(() => expect(shrexy.calls.gets).toBeGreaterThan(0));
+    await waitFor(() => expect(shrexy.calls.posts.length).toBeGreaterThan(0));
     expect([...shrexy.calls.urls]).toEqual([URL_]);
     expect(shrexy.calls.posts.every((b) => b.key === KEY)).toBe(true);
     fireEvent.click(document.querySelector("svg.lucide-settings"));
@@ -110,34 +108,22 @@ describe("one connection for all of Grimoire", () => {
   });
 });
 
-describe("data moves from the old tabs into Grimoire's records (once)", () => {
-  it("reads the four old tabs once, repairs dates and times, and keeps them as OLD records (UpdatedAt 1)", async () => {
+describe("old Shrexy's tabs are left alone (Phase 3: no more one-time import)", () => {
+  it("opening and syncing never reads or writes the four old tabs, and copies nothing from them", async () => {
     seedConn();
-    shrexy.put("DailyLog", ["2026-11-02", "188.4", "Partial", "• felt ok", "TRUE"]);
+    shrexy.put("DailyLog", ["2026-11-02", 188, "Partial", "", "FALSE"]);
     shrexy.put("ExerciseLog", ["2026-11-02", "Bench", 1, 8, 135]);
     shrexy.put("RunLog", ["2026-11-01", 3.1, "32:15", "10:24"]);
     shrexy.put("CalendarNotes", ["2026-11-03", "pickleball"]);
-    await open();
-    await waitFor(() => expect(tab("notes").length).toBe(1));
-    expect(tab("daily")).toMatchObject([{ Id: "d-2026-11-02", Date: "2026-11-02", Weight: "188.4", CompletionStatus: "Partial", Notes: "• felt ok", StatusManual: "TRUE", UpdatedAt: 1, Deleted: 0 }]);
-    expect(tab("exercise")).toMatchObject([{ Date: "2026-11-02", ExerciseName: "Bench", SetNumber: "1", Reps: "8", Weight: "135", UpdatedAt: 1 }]);
-    expect(tab("run")).toMatchObject([{ Date: "2026-11-01", Distance: "3.1", Time: "32:15", Pace: "10:24" }]);
-    expect(tab("notes")).toMatchObject([{ Id: "n-2026-11-03", Note: "pickleball" }]);
-    expect(shrexy.calls.gets).toBe(1);
-  });
-  it("the old tabs are never written, and a second open does not read them again", async () => {
-    seedConn();
-    shrexy.put("DailyLog", ["2026-11-02", 188, "Partial", "", "FALSE"]);
-    await open();
-    await waitFor(() => expect(tab("daily").length).toBe(1));
-    cleanup(); await new Promise((r) => setTimeout(r, 30));
+    const before = Object.keys(H).map((t) => JSON.stringify(shrexy.be.rows(t)));
     await open();
     await screen.findByPlaceholderText("body weight");
     await settle();
-    expect(shrexy.calls.gets).toBe(1);
-    expect(shrexy.calls.posts.some((b) => b.action === "fitness_logBatch")).toBe(false);
-    expect(shrexy.be.rows("DailyLog")).toHaveLength(1);
-    expect(shrexy.be.rows("DailyLog")[0].Weight).toBe(188);
+    expect(shrexy.calls.posts.length).toBeGreaterThan(0);
+    expect(shrexy.calls.posts.some((b) => b.action === "fitness_getAll" || b.action === "fitness_logBatch")).toBe(false);
+    for (const t of ["daily", "exercise", "run", "notes"]) expect(tab(t)).toHaveLength(0);
+    expect(Object.keys(H).map((t) => JSON.stringify(shrexy.be.rows(t)))).toEqual(before);
+    expect(window.localStorage.getItem("grimoire:fitness:recordsImported")).toBeNull();
   });
   it("a phone save lands in the new fitness_daily tab with a stable id, and leaves the old DailyLog tab alone", async () => {
     seedConn();
@@ -339,7 +325,7 @@ describe("closing the app stops everything", () => {
     try {
       seedConn();
       await open();
-      await waitFor(() => expect(shrexy.calls.gets).toBeGreaterThan(0));
+      await waitFor(() => expect(shrexy.calls.posts.length).toBeGreaterThan(0));
       fireEvent.click(screen.getByTestId("back"));
       await screen.findByTestId("home-grid");
       await act(async () => { await vi.advanceTimersByTimeAsync(10); });

@@ -33,7 +33,7 @@ Reply per item: `{ acked, rejected, stale, records, cursor, more, resetCursor, b
 - **Found on the real Sheet (2026-11-15):** even in a plain-text cell, a value starting with `=` is evaluated as a formula and a leading apostrophe is swallowed. Times, dates, leading zeros and plain text were fine. Fix (backend 0.2.1): every text cell starting with `=` or `'` is written with Sheets' own "treat as text" apostrophe in front, which Sheets does not store. The in-app sync test covers both cases; a simulator that mimics this behavior is in `tests/sim/sheetsSim.js`.
 - Seconds are dropped when repairing a converted 1899 time. Only matters for a column that was not text, which Grimoire never creates.
 - Apps Script web apps are slow on a cold start (1 to 3 seconds). Nothing waits for them; sync is background.
-- Apps Script allows one `doGet`/`doPost` per project. The old Shrexy ones are renamed `legacyDoGet`/`legacyDoPost` during setup, and the old deployment keeps serving its saved version. **Never use Edit, New version on the old Shrexy deployment.**
+- Apps Script allows one `doGet`/`doPost` per project. The old Shrexy ones were renamed `legacyDoGet`/`legacyDoPost` during setup. In Phase 3 (2026-12-02) the old deployment was archived and the old `Code.gs` deleted, so the project holds only the `Grim_*` files.
 - `LockService` lock is per script project, shared by all deployments of it.
 - A device clock that is far off wins or loses same-record conflicts unfairly. Delivery is unaffected.
 

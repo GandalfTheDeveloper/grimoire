@@ -1,8 +1,8 @@
 // Grimoire backend, part 1 of 3: the router. One entry point, one handler file per app.
-// Everything here is prefixed grim / GRIM_ so it cannot collide with the old Shrexy script in the same project.
+// Everything here is prefixed grim / GRIM_ (old Shrexy's Code.gs shared this project until Phase 3 removed it).
 // The key lives in Script Properties (GRIMOIRE_KEY), never in this file, and arrives in the request body.
 
-const GRIM_VERSION = "0.8.0";
+const GRIM_VERSION = "0.8.1";
 
 // One line per app. Add a new app = add its handler file + one line here, then deploy a new version.
 const GRIM_HANDLERS = {
@@ -38,10 +38,8 @@ function doPost(e) {
     if (body.action === "filedelete") return grimWithLock_(function () { return grimOut_(grimFileDelete_(body)); });
     if (body.action === "backup") return grimWithLock_(function () { return grimOut_(grimBackupNow_()); });
     if (body.action === "usage") return grimOut_(grimUsage_());
-    // Fitness' OLD tabs (DailyLog etc.), read once to import them into the new shared records, and still used by old Shrexy.
-    // Super Shrexy's own data now syncs through the normal "sync" action like every other app. See Grim_App_fitness.gs.
-    if (body.action === "fitness_getAll") return grimWithLock_(function () { return grimOut_(grimFitGetAll_()); });
-    if (body.action === "fitness_logBatch") return grimWithLock_(function () { return grimOut_(grimFitBatch_(body)); });
+    // 0.8.1 (Phase 3): the old fitness_getAll / fitness_logBatch actions on old Shrexy's tabs are gone. Super Shrexy
+    // syncs through the normal "sync" action like every other app, and nothing here touches DailyLog etc. any more.
     return grimOut_({ ok: false, error: "bad_request" });
   } catch (err) {
     console.error("grim error: " + (err && err.message)); // message only, never the request body

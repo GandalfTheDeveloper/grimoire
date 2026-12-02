@@ -56,16 +56,24 @@ Source of truth for how Fitness lives inside Grimoire. The full feature history,
 ## Data format (app 0.8.0, backend 0.5.0)
 Super Shrexy's data is stored as ordinary Grimoire records, in the tabs `fitness_daily`, `fitness_exercise`, `fitness_run`, `fitness_notes`, `fitness_plan` (fields in `src/apps/fitness/schema.js`, same column names as the old tabs). The app registers them in `meta.js`; the Grimoire sync engine sends only changed records and downloads only new ones; the newest `UpdatedAt` wins; deletes are flags. `src/apps/fitness/data.js` is the only file that touches records: the screens still use the old row shapes and `{ action, data }` items.
 - **Ids** come from the natural key (`d-<date>`, `e-<date>-<hash of exercise name>-<set>`, `r-<date>`, `n-<date>`, `p-<week>-<day>`), so two devices editing the same day or set meet in one record. Chosen over random ids on purpose: random ids would let two devices create two records for one day. Ids are unique, as the charter requires.
-- **Old data**: one-time import of `DailyLog`, `ExerciseLog`, `RunLog`, `CalendarNotes` through the old `fitness_getAll` action, stored with `UpdatedAt = 1` so it can never beat a real edit. The old tabs are never written by this app. A device flags the import done (`grimoire:fitness:recordsImported`) only after it succeeds.
+- **Old data**: from 0.8.0 to 0.14.0, a one-time import of `DailyLog`, `ExerciseLog`, `RunLog`, `CalendarNotes` through the old `fitness_getAll` action, stored with `UpdatedAt = 1` so it can never beat a real edit. **Removed in Phase 3 (app 0.14.1, backend 0.8.1):** every device had imported, and the history lives in the `fitness_*` records, which a new or wiped device downloads like any other. The `grimoire:fitness:recordsImported` flag left on devices is now unused and harmless.
 - **Plan**: only *edits* are stored (`fitness_plan`, one record per week-day, rows as JSON). The built-in starting plan stays in code (`plan.js`) as the default, so a change to the default plan in a future release still applies to days nobody edited. "Reset to default" deletes the edit (deleted flag).
 - **Saving**: `journalAdd` writes the items to `grimoire:fitness:queue` synchronously (a page can close before an IndexedDB write finishes), `applyItems` saves records, `journalDone` clears them. `recoverJournal` runs on every open and re-applies only items that are newer than what is saved (items carry `_t`; items from the old 0.6.0 queue have none and are applied unless identical).
 - **Notes**: clearing a note leaves a deletion marker even if this device has no record of it yet, so an old note in the old tab can never come back over a deliberate clear.
 - **Status**: the status line follows Grimoire's sync engine; the dot counts records waiting (the old queue count is only used for edits an older build left on the device, until the app is opened once).
-- Backend: `Grim_App_fitness.gs` registers the app (`grimApp_fitness_`), the old actions stay for the one-time import and old Shrexy. Nothing in the backend interprets Fitness fields.
+- Backend: `Grim_App_fitness.gs` only registers the app (`grimApp_fitness_`). The old actions were removed in backend 0.8.1. Nothing in the backend interprets Fitness fields, and nothing reads, writes or re-creates the old tabs.
 - Files: `theme.js` (palette names, CSS variables defined in `meta.js`), `plan.js`, `dates.js`, `logic.js`, `analytics.js`, `chart.jsx`, `ui.jsx`, `slides.jsx`, `modals.jsx`, `LogEntryView.jsx`, `WorkoutTracker.jsx` (the root: loading, sync status, saving).
 
 ## Backend (Phase 2b, history)
-Fitness has **no script address or key of its own**. It reads Grimoire's one connection (home screen, gear, Connection). In 0.6.0 the backend served it with `fitness_getAll` and `fitness_logBatch` on the old tabs; from 0.8.0 those two actions are used only by the one-time import and by old Shrexy. The old Shrexy deployment and site are untouched and still work on the old tabs until Phase 3 retires them.
+Fitness has **no script address or key of its own**. It reads Grimoire's one connection (home screen, gear, Connection). In 0.6.0 the backend served it with `fitness_getAll` and `fitness_logBatch` on the old tabs; from 0.8.0 those two actions were used only by the one-time import; backend 0.8.1 (Phase 3) removed them.
+
+## Phase 3: retiring old Shrexy (started 2026-12-02; app 0.14.1, backend 0.8.1)
+- **Code:** app 0.14.1 drops the one-time import (`importOldTabs`); backend 0.8.1 drops `fitness_getAll` / `fitness_logBatch` and the old-format code. Tested: the old tabs are never read, written or re-created, and those actions now answer `bad_request` (auth still checked first). Push the app before updating the Apps Script.
+- **Devices:** both use only Grimoire. Old Shrexy's home-screen icons removed. **Never clear website data for `gandalfthedeveloper.github.io`**: Grimoire lives on the same address, so that would wipe Grimoire's on-device data too.
+- **Backend:** old Shrexy deployment archived (its URL stops working); old `Code.gs` (old key, `legacyDoGet`/`legacyDoPost`) deleted from the Apps Script project. Earlier project versions still contain it; they serve nothing once the deployment is archived.
+- **Site and repo:** old site unpublished in GitHub Pages first (an archived repo can't change its settings), then the repo archived (read-only). Kept as history, not deleted.
+- **Old tabs:** proposed deletion on or after **2027-01-06**, after a permanent archive copy of the Sheet (the weekly backups roll off after 8 weeks). Date pending Isaac's OK. Open: whether the unused `PlanDays` and `PlanExercises` tabs go too.
+- **Rollback note:** rolling the app back to 0.14.0 or earlier with backend 0.8.1 only shows "Couldn't read your old data yet" on a device that never imported; nothing breaks.
 
 ## Decisions and reasons
 - Minimal changes only. Shrexy's known problems (key in the URL, whole-tab rewrites, full download every refresh, last-write-wins, unsynced notes vanishing) are deliberately **not** fixed here; they are on the Fix later list below.
@@ -83,15 +91,15 @@ Fitness has **no script address or key of its own**. It reads Grimoire's one con
 - **Before the first open of 0.8.0, sync old Shrexy to zero pending** (and any other device on 0.6.0): the import copies what is in the old tabs, so edits still waiting in the old app would miss it. After the move, old Shrexy no longer sees new data.
 - **Deploy order for 0.8.0:** update the Apps Script (backend 0.5.0) first, then push the app. If the app arrives first, edits stay saved on the device (amber dot, "unknown_app" in Diagnostics) and go up once the backend is updated; nothing is lost.
 - If Fitness shows "The key was rejected" or "Not connected yet", the problem is Grimoire's Connection setting on that device, not Fitness.
-- Two apps, two sets of tabs: after the move, enter data only in Super Shrexy. Old Shrexy keeps reading and writing the old tabs and will not see new entries.
+- Two apps, two sets of tabs: after the move, enter data only in Super Shrexy. Old Shrexy is retired (Phase 3).
 - The same-origin note above: old keys (`settings`, `queue`, ...) sit in the same browser storage as Grimoire's. Grimoire never touches them.
 
 ## Fix later
 **Done:** pending-note overlay (0.7.0; replaced by records in 0.8.0); Fitness's pending count in the status dot; first-read race fixed (0.7.0); unique ids, newest-wins, incremental sync, Vault-able records (0.8.0); plan edits sync across devices and are stored in the Sheet (0.8.0); `WorkoutTracker.jsx` split into modules (0.8.0); palette in theme variables (0.8.0); remove unused `recharts`; cycle anchor stays hardcoded (`CYCLE_ANCHOR`).
 **Still open:**
 - The built-in starting plan is still in code (`plan.js`); only edits are in the Sheet (deliberate, see Data format).
-- Phase 3: switch devices to Grimoire only, freeze old Shrexy, retire the old script deployment, and later delete the four old tabs.
+- Phase 3 finish: delete the four old tabs on the approved date (see Phase 3 above).
 - Old Shrexy's local sample data is gone from Super Shrexy (a sample-data mode that never writes records could be added if wanted).
 
 ## Open questions
-- When to start Phase 3 (switch both devices, freeze old Shrexy, retire the old script deployment and key): after Phase 2b's checks pass on both devices and they run side by side without differences for about 2 weeks.
+- Delete date for the four old tabs (proposed 2027-01-06), and whether `PlanDays` / `PlanExercises` go too.

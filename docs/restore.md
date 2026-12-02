@@ -26,7 +26,7 @@ Anything written after the backup was made is gone **from the Sheet**. Your devi
 Do the steps above for **each** of these tabs, from the same backup: `core_vault`, `core_vaultapps`, `core_filesenc`, and every tab ending in `enc`. Then on each device: gear, **The Vault**, unlock with your passphrase, then **Diagnostics**, **Check the Vault**. You should see "Vault check passed".
 
 ## Last resort: use the backup as the live Sheet
-Only if the live Sheet itself is gone. **This splits Grimoire from old Shrexy's data**, because old Shrexy keeps using the original Sheet.
+Only if the live Sheet itself is gone.
 1. Open the backup copy. Look at the web address: the long code between `/d/` and `/edit` is the Sheet's ID. Copy it.
 2. In the original script's editor (Extensions, Apps Script), click the **gear** (Project Settings), scroll to **Script Properties**, click **Edit script properties**, add a row named `GRIMOIRE_SHEET_ID` with that code as its value, and click **Save script properties**.
 3. On each device: **Diagnostics**, **Re-send everything**.

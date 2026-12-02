@@ -22,6 +22,14 @@
 | New app: The Hoard, round B1 | 0.12.0 | 0.8.0 (Apps Script update needed) |
 | The Hoard, round B2: imports | 0.13.0 | 0.8.0 (unchanged: no Apps Script update) |
 | The Hoard, round B3: Goals (Rivian tool) | 0.14.0 | 0.8.0 (unchanged: no Apps Script update) |
+| Phase 3: retire old Shrexy | 0.14.1 | 0.8.1 (Apps Script update needed, **after** pushing the app) |
+
+## App 0.14.1 / Backend 0.8.1 — Phase 3: retire old Shrexy
+- **Super Shrexy no longer reads old Shrexy's tabs.** The one-time copy of `DailyLog`, `ExerciseLog`, `RunLog` and `CalendarNotes` (done on every device in 0.8.0) is removed. Your history is in the `fitness_*` tabs and downloads like any other data.
+- **Backend 0.8.1:** the old `fitness_getAll` and `fitness_logBatch` actions are gone. Nothing in Grimoire can read, write or re-create the old tabs, so they can be deleted later.
+- **Order matters:** push the app first, then update the Apps Script (`Grim_Router.gs`, `Grim_App_fitness.gs`).
+- Tests: old tabs never read, written or re-created; old actions refused; history and saving unchanged. Device checks: section P of `docs/device-tests.md`.
+- Docs: The Hoard B3 passed device checks O1–O3 (2026-12-02); charter v1.11.
 
 ## App 0.14.0 / Backend 0.8.0 (unchanged) — The Hoard, round B3: Goals
 - **Goals** section: the Rivian tool, ported word for word from the spreadsheet's two tabs and made live, in three views: **Rivian Math**, **What did it cost you**, **Progress**.

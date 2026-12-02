@@ -171,22 +171,5 @@ export async function importLocalPlan() {
   return n;
 }
 
-// The old Sheet tabs (DailyLog, ExerciseLog, RunLog, CalendarNotes) are read once and imported as OLD records
-// (UpdatedAt = 1), so they can never overwrite an edit made after the move. The old tabs themselves are not touched.
-export async function importOldTabs(connectedNow) {
-  if (getItem("fitness", "recordsImported", false) || !connectedNow) return { imported: 0, skipped: true };
-  const h = handles();
-  const old = await sync.call({ action: "fitness_getAll" });
-  const make = (rows, idOf, valuesOf) => rows.map((row, i) => {
-    const dd = valuesOf(row);
-    return { id: idOf(row), createdAt: 1 + i, updatedAt: 1, deleted: 0, values: dd };
-  });
-  const good = (action, rows) => (rows || []).filter((d) => !validate(action, d));
-  let n = 0;
-  n += await h.daily.importAll(make(good("logDaily", old.dailyLog), (d) => ids.daily(d), (d) => cleanValues("daily", d)));
-  n += await h.exercise.importAll(make(good("logExercise", old.exerciseLog), (d) => ids.exercise(d), (d) => cleanValues("exercise", d)));
-  n += await h.run.importAll(make(good("logRun", old.runLog), (d) => ids.run(d), (d) => cleanValues("run", d)));
-  n += await h.notes.importAll(make(good("logNote", old.calendarNotes).filter((d) => d.Note), (d) => ids.notes(d), (d) => cleanValues("notes", d)));
-  setItem("fitness", "recordsImported", true);
-  return { imported: n, skipped: false };
-}
+// Phase 3 (0.14.1): importOldTabs (the one-time read of old Shrexy's tabs) was removed with the backend's
+// fitness_getAll action. History lives in the fitness_* records.

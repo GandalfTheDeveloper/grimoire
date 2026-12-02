@@ -347,3 +347,20 @@ If anything doesn't match, tell me the step number and what you saw instead.
 5. **What did it cost you**: open **Formula check**. Every difference should be within 1%.
 6. Delete **the-hoard-seed-b3.json** from the phone (Files: press and hold it, **Delete**) and from the computer (then empty the Recycle Bin).
 7. Tell Claude "O3 passed", or the step number and the words on screen. Don't paste real figures or screenshots showing them.
+
+## P. App 0.14.1 / backend 0.8.1: Phase 3, retiring old Shrexy (push the app first, then update the Apps Script)
+
+### P1. Versions (phone, then tablet)
+1. Open **Grimoire**. If an **Update available** banner shows, tap **Update now**. At the bottom of the home screen, **Build** should start with **0.14.1**.
+2. Tap the **gear**, **Connection**, **Save and test**. You should see "Connected. Backend version 0.8.1."
+
+### P2. Super Shrexy still has everything (phone, then tablet)
+1. Open **Super Shrexy**. The **Month** view shows your history back to September (colored bars, weights, notes), like before.
+2. Save today's weight (or any edit). The dot at the top turns green within a minute.
+
+### P3. Old Shrexy is gone
+1. The old Super Shrexy icon is no longer on the phone or the tablet home screen.
+2. On the computer, opening the old site address shows GitHub's **404** page.
+3. In Apps Script, **Deploy**, **Manage deployments** lists only the **Grimoire** deployment under Active.
+4. Tell Claude "P1 to P3 passed", or the step number and the words on screen.
+

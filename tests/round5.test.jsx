@@ -26,9 +26,9 @@ const H = { DailyLog: ["Date", "Weight", "CompletionStatus", "Notes", "StatusMan
 function makeSheet() {
   const be = createBackend({ key: KEY });
   for (const [tab, h] of Object.entries(H)) { const sh = be.ss.insertSheet(tab); sh.getRange(1, 1, 1, h.length).setValues([h]); }
-  const calls = { gets: 0 };
-  const fetch = async (url, init = {}) => { const b = JSON.parse(init.body); if (b.action === "fitness_getAll") calls.gets++; return be.fetch(url, init); };
-  return { be, calls, fetch, all: () => be.post({ key: KEY, action: "fitness_getAll" }) };
+  const calls = { posts: 0 };
+  const fetch = async (url, init = {}) => { calls.posts++; return be.fetch(url, init); };
+  return { be, calls, fetch };
 }
 
 let sheet;
@@ -227,8 +227,8 @@ describe("tap a point on a graph", () => {
 
 // ---- app-side fixes ----
 const waiting = () => data.dirtySnapshot().filter((r) => r.app === "fitness").length;
-describe("a note you save is never lost to the old data or to a refresh", () => {
-  it("a note saved on this device stays shown after the old Sheet data (which does not have it) is imported", async () => {
+describe("a note you save is never lost to a refresh, and old Shrexy's tab never counts", () => {
+  it("a note saved on this device stays shown after syncing, and only lands in fitness_notes", async () => {
     setWidth(1000); seedConn();
     const note = "Bring the belt";
     put("settings", { slides: ["week"], slideshowEnabled: false });
@@ -236,12 +236,11 @@ describe("a note you save is never lost to the old data or to a refresh", () => 
     window.location.hash = "#/app/fitness";
     render(<App />);
     await screen.findByTestId("fitness-root");
-    await waitFor(() => expect(sheet.calls.gets).toBeGreaterThanOrEqual(1));
     await waitFor(() => expect(sheet.be.rows("fitness_notes").length).toBe(1));
     expect(screen.getByText(new RegExp(note))).toBeTruthy();
-    expect(sheet.all().calendarNotes.length).toBe(0); // the old tab never got it
+    expect(sheet.be.rows("CalendarNotes").length).toBe(0); // the old tab never got it
   });
-  it("a note you cleared stays cleared even though the old Sheet tab still has it", async () => {
+  it("a note you cleared stays cleared even though the old CalendarNotes tab still has it", async () => {
     setWidth(1000); seedConn();
     sheet.be.tab("CalendarNotes").getRange(2, 1, 1, 2).setValues([[ago(0), "old note text"]]);
     put("settings", { slides: ["week"], slideshowEnabled: false });
@@ -249,7 +248,6 @@ describe("a note you save is never lost to the old data or to a refresh", () => 
     window.location.hash = "#/app/fitness";
     render(<App />);
     await screen.findByTestId("fitness-root");
-    await waitFor(() => expect(sheet.calls.gets).toBeGreaterThanOrEqual(1));
     await waitFor(() => expect(sheet.be.rows("fitness_notes").length).toBe(1));
     expect(screen.queryByText(/old note text/)).toBeNull();
     expect(sheet.be.rows("fitness_notes")[0]).toMatchObject({ Deleted: 1 });
