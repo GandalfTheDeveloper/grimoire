@@ -1,6 +1,6 @@
 # Grimoire Charter
 
-**Status: v1.11, updated 2026-12-02 (v1.0 approved 2026-11-09). Phases 0, 1, 2, 2b and 2c are complete: Super Shrexy (Fitness) is nested in Grimoire, uses Grimoire's one connection and stores its data as shared records. Phase 3 (retire old Shrexy) started 2026-12-02 (app 0.14.1, backend 0.8.1 remove the old one-time import and the old-tab actions). New apps (Phase 4+) in the order Isaac chooses: the first is the Golden Ratio calculator (planned and building 2026-11-16); The Hoard (Budget) was planned and its spec approved 2026-11-23; round B1 built 2026-11-23 (app 0.12.0, backend 0.8.0); round B2 (imports) built and passed device checks 2026-11-23 (app 0.13.0, backend unchanged); round B3 (Goals) built 2026-11-23 (app 0.14.0, backend unchanged) and passed device checks O1–O3 2026-12-02.** Every chat in this project follows this document. If a request conflicts with it, say so before proceeding. Changes to this charter happen only with Isaac's OK.
+**Status: v1.12, updated 2026-12-02 (v1.0 approved 2026-11-09). Phases 0, 1, 2, 2b, 2c and 3 are complete: Super Shrexy (Fitness) is nested in Grimoire, uses Grimoire's one connection and stores its data as shared records. Old Shrexy was retired in Phase 3 (done 2026-12-02; app 0.14.1, backend 0.8.1). New apps (Phase 4+) in the order Isaac chooses: the first is the Golden Ratio calculator (planned and building 2026-11-16); The Hoard (Budget) was planned and its spec approved 2026-11-23; round B1 built 2026-11-23 (app 0.12.0, backend 0.8.0); round B2 (imports) built and passed device checks 2026-11-23 (app 0.13.0, backend unchanged); round B3 (Goals) built 2026-11-23 (app 0.14.0, backend unchanged) and passed device checks O1–O3 2026-12-02.** Every chat in this project follows this document. If a request conflicts with it, say so before proceeding. Changes to this charter happen only with Isaac's OK.
 
 ---
 
@@ -35,7 +35,7 @@
 A personal "one stop shop" PWA (installable website) that opens to a home screen of Isaac's mini-apps and tools. Primary device: iPhone 15 Pro Max (Safari, home-screen app). Secondary: Samsung Android tablet (Chrome), a wall display for Fitness. Each app declares which devices it supports (phone, tablet or both).
 
 - **Everything is an app.** There is no separate "tool" category. Even a simple app (e.g. the golden ratio calculator) may later get custom functionality that saves data, so every app is built on the same foundation and can use sync, files and the Vault whenever it needs them.
-- **Super Shrexy** (the existing fitness app) is the first app. **"Fitness", "Super Shrexy", "the Shrexy app" and "Super Shrexy app" all mean the same app** (internal ID `fitness`, folder `src/apps/fitness`, spec `docs/apps/fitness.md`). Claude understands any of them. "Old Shrexy" means the separate original app, repo and script, which is being retired.
+- **Super Shrexy** (the existing fitness app) is the first app. **"Fitness", "Super Shrexy", "the Shrexy app" and "Super Shrexy app" all mean the same app** (internal ID `fitness`, folder `src/apps/fitness`, spec `docs/apps/fitness.md`). Claude understands any of them. "Old Shrexy" means the separate original app, repo and script, retired in Phase 3.
 - Isaac decides build order, themes and features, one app at a time. Do not assume an order.
 
 ## 2. Working rules (every chat, always)
@@ -47,18 +47,18 @@ A personal "one stop shop" PWA (installable website) that opens to a home screen
 5. **Chat hygiene.** One chat per app or per round of changes. Start a fresh chat when a chat gets long or a feature is finished. **At the end of every session, update that app's spec** (decisions, reasons, rejected ideas, gotchas, open questions), delivered in the same zip as the code. History lookups use conversation search, pulling snippets, not re-reading whole chats. **Reminder rule:** if Isaac comes back to a chat that already finished a feature or round of changes and asks for more tweaks, Claude reminds him to open a new chat for that round (and offers to update the spec first so nothing is lost).
 6. **Direct, honest assessments.** Challenge assumptions, flag risks before building, and say plainly when something won't work.
 7. **Planning before building.** No new repos, scripts or folders until Isaac says a phase has started.
-8. **Old Shrexy retirement reminder.** The two-week run of Super Shrexy on shared records started 2026-11-15. **Whenever Isaac is working on Grimoire or Super Shrexy in any way on or after 2026-11-29, Claude reminds him once per chat that old Shrexy still needs to be retired (Phase 3: switch devices fully, freeze old Shrexy, retire the old site and the old script deployment and key, later delete the four old tabs), and offers to start it.** The reminder stops when Isaac says Phase 3 is done.
+8. **Old Shrexy retirement reminder: finished.** Isaac said Phase 3 was done on 2026-12-02, so Claude no longer gives this reminder.
 
 ## 3. Architecture
 
 | Piece | Decision |
 |---|---|
 | Code | New GitHub repo `grimoire` (same account) on GitHub Pages: `gandalfthedeveloper.github.io/grimoire`. Built by GitHub Actions on push to `main`. Local copy: `C:\Users\Brunn\Downloads\grimoire`. |
-| Old Shrexy | Repo and site stay untouched as a fallback. **Frozen** once Grimoire's build starts (emergencies only). Fixes happen in Grimoire's Fitness. Retire it after Fitness runs reliably on both devices for about 2 weeks. |
-| Data | Same Google Sheet. New apps get new tabs. Existing Shrexy tabs and columns are never renamed or removed, with one planned exception: the four old Shrexy tabs (`DailyLog`, `ExerciseLog`, `RunLog`, `CalendarNotes`) are deleted at the end of Phase 3, on a date Isaac approves, after a permanent archive copy of the Sheet. Before the first Apps Script change: File → Make a copy of the Shrexy Sheet. |
+| Old Shrexy | **Retired 2026-12-02 (Phase 3).** Site unpublished, repo archived (read-only, kept as history), Apps Script deployment archived, old `Code.gs` and its key deleted from the project, home-screen icons removed. |
+| Data | Same Google Sheet. New apps get new tabs. Existing Shrexy tabs and columns are never renamed or removed. Old Shrexy's tabs (`DailyLog`, `ExerciseLog`, `RunLog`, `CalendarNotes`) are **hidden, not deleted** (Isaac's choice, 2026-12-02). Nothing in Grimoire reads, writes or re-creates them. Before the first Apps Script change: File → Make a copy of the Shrexy Sheet. |
 | Backend | Same Apps Script project, **new deployment** with its own URL (old URL keeps running old code). One router, one handler file per app. **One URL and one key for all of Grimoire: no app ever has its own script address or key.** Super Shrexy is registered in the router like any other app (`fitness`, tabs `fitness_daily`, `fitness_exercise`, `fitness_run`, `fitness_notes`, `fitness_plan`, backend 0.5.0). The old actions `fitness_getAll` and `fitness_logBatch` (one-time import from the old tabs) were removed in Phase 3 (backend 0.8.1); nothing in Grimoire reads, writes or re-creates the old tabs. The old Shrexy deployment and its `Code.gs` (with the old key) are retired in Phase 3. |
 | Key | New long random key for Grimoire, stored in Script Properties (not in code), sent in the request body (never the URL). |
-| Icons | New Grimoire home-screen icon on both devices. Old Shrexy icon stays until retired. Before switching: sync to zero pending, then enter URL and key once. |
+| Icons | Grimoire's home-screen icon on both devices; the old Shrexy icons were removed in Phase 3. |
 | Tech | React 18 + Vite + `lucide-react`. No unused dependencies. Code is split into small files. |
 
 ```
@@ -166,10 +166,10 @@ Supported from the start. They live in a "Grimoire Files" folder in Isaac's Driv
 | 2 | Fitness nested with minimal changes (prefix storage, start/stop timers on mount, full-height container, header becomes sub-header). Runs alongside old Shrexy | Both devices match old Shrexy's data |
 | 2b | Fitness onto Grimoire's one connection. New Fitness handler in the Grimoire script (actions `fitness_getAll` and `fitness_logBatch` on the **existing** tabs, with the date/time protections, changed-rows-only writes, script lock). Fitness reads the URL and key from Grimoire's Connection setting; its own address and key boxes are removed. Tabs and columns are untouched (additive-only). Apps Script updated first, then the app | A device with only Grimoire's URL and key shows Fitness's data and saves reach the Sheet, on both devices, and old Shrexy's data still matches |
 | 2c | Super Shrexy onto the shared record format (app 0.8.0, backend 0.5.0): unique ids, UpdatedAt (newest wins), incremental sync, plan edits synced, small files, palette in theme tokens. Old tabs read once and imported; never written | Passed device checks on phone and tablet (2026-11-15) |
-| 3 | Switch devices to Grimoire, freeze then retire old Shrexy (the site and the old script deployment with its key) after about 2 weeks | Isaac says so |
+| 3 | Switch devices to Grimoire, freeze then retire old Shrexy (the site and the old script deployment with its key) after about 2 weeks | **Done 2026-12-02** (device checks P1–P3 passed; old tabs hidden, not deleted) |
 | 4+ | New apps one at a time, in the order Isaac chooses | Per app |
 
-**"Fix later" list for Fitness: all done** (Phases 2b and 2c). Remaining for Super Shrexy: Phase 3 (retire old Shrexy and later delete the four old tabs). The starting workout plan stays in the app code by design; only plan edits live in the Sheet.
+**"Fix later" list for Fitness: all done** (Phases 2b and 2c). Phase 3 is done too. The starting workout plan stays in the app code by design; only plan edits live in the Sheet.
 
 ## 9. App index
 
@@ -188,6 +188,7 @@ Supported from the start. They live in a "Grimoire Files" folder in Isaac's Driv
 1. ID and name. 2. Devices (phone, tablet, both). 3. Vault now, later, or never. 4. Dated items for a calendar feed? 5. Sheet tabs and columns (specs only, never data). 6. Cross-app connections needed. 7. Files/photos needed? 8. Own theme. 9. Create `docs/apps/<app>.md`. 10. Add to the index above.
 
 ## 11. Decision log
+- 2026-12-02 (v1.12): Phase 3 done (Isaac's OK): device checks P1–P3 passed, old Shrexy fully retired. Isaac hid the old tabs in the Sheet instead of deleting them; the Data row records that, and the retirement reminder (rule 8) ends.
 - 2026-12-02 (v1.11): The Hoard round B3 passed device checks O1–O3 (Isaac's OK). Phase 3 started: app 0.14.1 removes Super Shrexy's one-time import from the old tabs (every device imported in 0.8.0) and backend 0.8.1 removes `fitness_getAll` / `fitness_logBatch`, so nothing can read, write or re-create the old tabs. Then: devices fully on Grimoire, old Apps Script deployment archived, old `Code.gs` (with the old key) deleted from the project, old site unpublished and its repo archived (read-only). The Data row now names the deletion of the four old tabs as the one planned exception to "never removed"; the date is Isaac's call.
 - 2026-11-23 (v1.10): The Hoard round B3 (Goals: Rivian tool + savings tracker) built (app 0.14.0, backend unchanged at 0.8.0). Isaac chose formulas for the three cells that landed more than 1% off, and the sheet's wording in the code (numbers only in records). B4 (Retirement) next.
 - 2026-11-23 (v1.9): The Hoard round B2 (imports) built (app 0.13.0, backend unchanged at 0.8.0) and passed device checks, including a real import reviewed on device (Isaac's OK). B3 (Goals) next.

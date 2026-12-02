@@ -67,12 +67,12 @@ Super Shrexy's data is stored as ordinary Grimoire records, in the tabs `fitness
 ## Backend (Phase 2b, history)
 Fitness has **no script address or key of its own**. It reads Grimoire's one connection (home screen, gear, Connection). In 0.6.0 the backend served it with `fitness_getAll` and `fitness_logBatch` on the old tabs; from 0.8.0 those two actions were used only by the one-time import; backend 0.8.1 (Phase 3) removed them.
 
-## Phase 3: retiring old Shrexy (started 2026-12-02; app 0.14.1, backend 0.8.1)
+## Phase 3: retiring old Shrexy (done 2026-12-02; app 0.14.1, backend 0.8.1; device checks P1–P3 passed)
 - **Code:** app 0.14.1 drops the one-time import (`importOldTabs`); backend 0.8.1 drops `fitness_getAll` / `fitness_logBatch` and the old-format code. Tested: the old tabs are never read, written or re-created, and those actions now answer `bad_request` (auth still checked first). Push the app before updating the Apps Script.
 - **Devices:** both use only Grimoire. Old Shrexy's home-screen icons removed. **Never clear website data for `gandalfthedeveloper.github.io`**: Grimoire lives on the same address, so that would wipe Grimoire's on-device data too.
 - **Backend:** old Shrexy deployment archived (its URL stops working); old `Code.gs` (old key, `legacyDoGet`/`legacyDoPost`) deleted from the Apps Script project. Earlier project versions still contain it; they serve nothing once the deployment is archived.
 - **Site and repo:** old site unpublished in GitHub Pages first (an archived repo can't change its settings), then the repo archived (read-only). Kept as history, not deleted.
-- **Old tabs:** proposed deletion on or after **2027-01-06**, after a permanent archive copy of the Sheet (the weekly backups roll off after 8 weeks). Date pending Isaac's OK. Open: whether the unused `PlanDays` and `PlanExercises` tabs go too.
+- **Old tabs:** Isaac **hid** them in the Sheet instead of deleting them (2026-12-02). They stay in the Sheet and in the weekly backups. Nothing reads, writes or re-creates them, so they can be deleted any time later without a code change. To see one again: in the Sheet, click the **≡** (All sheets) button at the bottom left and click the tab's name.
 - **Rollback note:** rolling the app back to 0.14.0 or earlier with backend 0.8.1 only shows "Couldn't read your old data yet" on a device that never imported; nothing breaks.
 
 ## Decisions and reasons
@@ -98,8 +98,7 @@ Fitness has **no script address or key of its own**. It reads Grimoire's one con
 **Done:** pending-note overlay (0.7.0; replaced by records in 0.8.0); Fitness's pending count in the status dot; first-read race fixed (0.7.0); unique ids, newest-wins, incremental sync, Vault-able records (0.8.0); plan edits sync across devices and are stored in the Sheet (0.8.0); `WorkoutTracker.jsx` split into modules (0.8.0); palette in theme variables (0.8.0); remove unused `recharts`; cycle anchor stays hardcoded (`CYCLE_ANCHOR`).
 **Still open:**
 - The built-in starting plan is still in code (`plan.js`); only edits are in the Sheet (deliberate, see Data format).
-- Phase 3 finish: delete the four old tabs on the approved date (see Phase 3 above).
 - Old Shrexy's local sample data is gone from Super Shrexy (a sample-data mode that never writes records could be added if wanted).
 
 ## Open questions
-- Delete date for the four old tabs (proposed 2027-01-06), and whether `PlanDays` / `PlanExercises` go too.
+- None for Phase 3.
