@@ -1,4 +1,5 @@
 import { Coins } from "lucide-react";
+import iconSrc from "./icon.svg";
 import { slate } from "../../core/theme.js";
 import { COLLECTIONS } from "./schema.js";
 
@@ -8,7 +9,8 @@ import { COLLECTIONS } from "./schema.js";
 export const app = {
   id: "budget",
   name: "The Hoard",
-  icon: Coins,
+  icon: Coins, // fallback only; the tile shows iconSrc (charcoal treasure chest with a crown on a pile of gold, chosen 2026-12-02)
+  iconSrc,
   devices: ["phone", "tablet"], // "tablet" is also what a computer browser counts as (700 px and wider)
   vault: true, // in the Vault from day one (charter section 5)
   collections: COLLECTIONS, // data -> budget_dataenc, tx -> budget_txenc (encrypted twins)

@@ -417,3 +417,22 @@ describe("saved by the sale, with an earlier break-even month (0.16.2)", () => {
     expect(toSale.monthly).toBe(toBy.monthly);
   });
 });
+
+describe("The Hoard's home-screen icon (0.16.3)", () => {
+  it("the tile shows the charcoal chest icon (an SVG in The Hoard's gold on its grey), name unchanged", async () => {
+    window.location.hash = "";
+    render(<App />);
+    const tile = await screen.findByTestId("tile-budget");
+    expect(tile.textContent).toBe("The Hoard");
+    const img = tile.querySelector("img.gr-tile-img");
+    expect(img).toBeTruthy();
+    expect(img.getAttribute("src")).toMatch(/svg/);
+    const fs = await import("node:fs");
+    const svg = fs.readFileSync(`${process.cwd()}/src/apps/budget/icon.svg`, "utf8");
+    expect(svg).toMatch(/^<svg [^>]*viewBox="0 0 120 120"/);
+    expect(svg).toContain('fill="#3A3A3C"'); // The Hoard's grey tile
+    expect(svg).toContain("#E3B23C"); // The Hoard's gold
+    expect(svg).toContain("#242426"); // charcoal chest
+    expect(svg).not.toMatch(/<script|<image|href=/);
+  });
+});
