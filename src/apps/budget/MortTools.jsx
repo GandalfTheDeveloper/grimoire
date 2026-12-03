@@ -62,12 +62,19 @@ export function Refinance({ loan, data, sub, setTarget, month }) {
   const avg = useMemo(() => { const rows = mk.demo || marketRows(mk.list); const l = rows[rows.length - 1]; return l && l.m30 != null ? l.m30 / 100 : null; }, [mk.demo, mk.list]);
   const quote = f.rate != null ? f.rate : avg;
   const r = cost > 0 && by && quote != null ? refiAt(loan, month, { ...refi, rate: quote }) : null;
+  // The same refinance run on to the planned sale (0.16.2): what it saves between the refinance and selling,
+  // whatever month it has to break even by. null without a planned sale after this month.
+  const sale = loan.saleDate && monthsDiff(month, loan.saleDate) > 0 ? loan.saleDate : "";
+  const saleText = sale ? monthLabel(sale, true) : "";
+  const toSale = (rate) => (sale ? refiAt(loan, month, { ...refi, rate, by: sale }) : null);
+  const needSale = need != null ? toSale(need) : null;
+  const rSale = r ? toSale(quote) : null;
   // the rate you need, then a few steps below it (and the rate being checked), each worked out in full
   const ladder = need == null ? [] : [
     { key: "need", rate: need, note: " you need" },
     ...[0.0025, 0.005, 0.01].filter((d) => need - d > 0).map((d) => ({ key: `m${Math.round(d * 10000)}`, rate: need - d, note: ` −${(d * 100).toFixed(2)}` })),
     ...(quote != null && Math.abs(quote - need) > 0.00001 ? [{ key: "quote", rate: quote, note: f.rate != null ? " checked" : " 30-yr avg" }] : []),
-  ].map((x) => ({ ...x, r: refiAt(loan, month, { ...refi, rate: x.rate }) })).filter((x) => x.r).sort((a, b) => b.rate - a.rate);
+  ].map((x) => ({ ...x, r: refiAt(loan, month, { ...refi, rate: x.rate }), s: toSale(x.rate) })).filter((x) => x.r).sort((a, b) => b.rate - a.rate);
   const tg = data.target || {};
   const yearsSub = sub("refi", "termMonths");
   const byText = by ? monthLabel(by, true) : "";
@@ -94,18 +101,28 @@ export function Refinance({ loan, data, sub, setTarget, month }) {
           {later != null && ` If you wait a year, you would need ${P(later, 3)} (less time to earn it back).`}
         </p>
       )}
+      {cost > 0 && by && need != null && (
+        sale ? (
+          <p className="hx-say" data-testid="rf-salesave">
+            At {P(need, 3)}, by the sale in {saleText} you would {needSale.net >= 0 ? "save" : "lose"} <b className={needSale.net >= 0 ? "hx-gold" : "hx-red"} data-testid="rf-need-sale">{$(Math.abs(needSale.net))}</b> ({months(needSale.months)} after refinancing, {fmt(needSale.monthly)} a month lower payment, costs included).
+            {by >= sale && " Your break-even month is the sale itself, so this is about $0: pick an earlier break-even month to see what the refinance would leave you with."}
+          </p>
+        ) : <p className="hx-dim" data-testid="rf-salesave">Set a planned sale under <b>Edit loan</b> to see what a refinance saves by the time you sell.</p>
+      )}
 
       {cost > 0 && by && need != null && (
         <div className="hx-gridwrap" style={{ marginTop: 10 }}>
           <table className="hx-grid hx-rftable" data-testid="rf-table">
-            <thead><tr><th>Rate</th><th>Saves a month</th><th>Breaks even</th><th>By {byText}</th></tr></thead>
+            <thead><tr><th>Rate</th><th>Saves a month</th><th>Breaks even</th><th>{sale ? `Saved by the sale (${saleText})` : `By ${byText}`}</th></tr></thead>
             <tbody>
               {ladder.map((x) => (
                 <tr key={x.key} data-testid={`rf-row-${x.key}`} className={x.key === "need" ? "hx-row-strong" : ""}>
                   <td className={x.key === "quote" && f.rate != null ? "hx-typed" : ""}>{P(x.rate, 3)}<small>{x.note}</small></td>
                   <td className={x.r.monthly >= 0 ? "hx-gold" : "hx-red"}>{fmt(x.r.monthly)}</td>
-                  <td>{x.r.breakEvenMonths != null ? <>{months(x.r.breakEvenMonths)}<small>{monthLabel(x.r.breakEvenDate, true)}</small></> : <small>not by then</small>}</td>
-                  <td className={x.r.net >= 0 ? "hx-gold" : "hx-red"}>{x.r.net >= 0 ? `${$(x.r.net)} saved` : `${$(-x.r.net)} lost`}</td>
+                  {(() => { const be = x.s && x.s.months > x.r.months ? x.s : x.r; const last = x.s || x.r; return <>
+                    <td>{be.breakEvenMonths != null ? <>{months(be.breakEvenMonths)}<small>{monthLabel(be.breakEvenDate, true)}</small></> : <small>{sale ? "not by the sale" : "not by then"}</small>}</td>
+                    <td className={last.net >= 0 ? "hx-gold" : "hx-red"} data-testid={`rf-cell-${x.key}`}>{last.net >= 0 ? `${$(last.net)} saved` : `${$(-last.net)} lost`}</td>
+                  </>; })()}
                 </tr>
               ))}
             </tbody>
@@ -121,11 +138,12 @@ export function Refinance({ loan, data, sub, setTarget, month }) {
             <dt>At {P(quote, 3)}{f.rate == null ? <small> (30-year average, not a quote)</small> : null}</dt><dd></dd>
             <dt>New payment (P&amp;I)</dt><dd>{fmt(r.newPay)} <small>now {fmt(r.oldPay)}</small></dd>
             <dt>Saves a month</dt><dd className={r.monthly >= 0 ? "hx-gold" : "hx-red"} data-testid="rf-monthly">{fmt(r.monthly)}</dd>
-            <dt>Breaks even after</dt><dd data-testid="rf-months">{r.breakEvenMonths != null ? `${months(r.breakEvenMonths)} (${monthLabel(r.breakEvenDate, true)})` : `not by ${byText}`}</dd>
+            {(() => { const be = rSale && rSale.months > r.months ? rSale : r; return <><dt>Breaks even after</dt><dd data-testid="rf-months">{be.breakEvenMonths != null ? `${months(be.breakEvenMonths)} (${monthLabel(be.breakEvenDate, true)})` : `not by ${be === rSale ? "the sale" : byText}`}</dd></>; })()}
             <dt>By {byText} <small>({months(r.months)})</small></dt><dd className={r.net >= 0 ? "hx-gold" : "hx-red"} data-testid="rf-net">{r.net >= 0 ? `${$(r.net)} saved` : `${$(-r.net)} lost`}</dd>
+            {rSale && rSale.months !== r.months && <><dt>By the sale, {saleText} <small>({months(rSale.months)})</small></dt><dd className={rSale.net >= 0 ? "hx-gold" : "hx-red"} data-testid="rf-net-sale">{rSale.net >= 0 ? `${$(rSale.net)} saved` : `${$(-rSale.net)} lost`}</dd></>}
           </dl>
         )}
-        <p className="hx-dim">Saved = lower payments + the difference in what you still owe − the costs. A fresh {Math.round((f.termMonths || 360) / 12)}-year loan pays principal down more slowly, so part of a lower payment is not really a saving; this counts that, so the break-even month is when the interest you save adds up to the cost, which is not always costs ÷ monthly saving. At exactly the rate you need, you end up even ($0) on the date; every rate below it is money saved.</p>
+        <p className="hx-dim">Saved = lower payments + the difference in what you still owe − the costs. A fresh {Math.round((f.termMonths || 360) / 12)}-year loan pays principal down more slowly, so part of a lower payment is not really a saving; this counts that, so the break-even month is when the interest you save adds up to the cost, which is not always costs ÷ monthly saving. At exactly the rate you need you are even ($0) on your break-even month; from then until the sale, the savings are yours, which is the "saved by the sale" figure.</p>
       </>}
 
       <div className="hx-field" style={{ marginTop: 10 }}>

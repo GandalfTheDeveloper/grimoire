@@ -26,6 +26,11 @@
 | The Hoard, round B4: Retirement | 0.15.0 | 0.8.1 (unchanged: no Apps Script update) |
 | The Hoard, round B5: Mortgage + market data | 0.16.0 | 0.9.0 (Apps Script update needed, **before** pushing the app) |
 | The Hoard B5 follow-up: refinance "rate I need", market chart zoom | 0.16.1 | 0.9.0 (unchanged: no Apps Script update) |
+| The Hoard B5 follow-up: refinance savings by the sale | 0.16.2 | 0.9.0 (unchanged: no Apps Script update) |
+
+## App 0.16.2 / Backend 0.9.0 (unchanged) — refinance savings by the sale
+- The refinance card now separates the two dates: the **break-even month** decides the rate you need, and the **planned sale** (from Edit loan) decides what you keep. Under the "You need …%" sentence: "At that rate, by the sale in … you would save $…". The table's last column is now **Saved by the sale (…)**, and its **Breaks even** column runs to the sale. Checking a rate shows both "By [break-even month]" and "By the sale".
+- Without a planned sale it says to set one under Edit loan. When the break-even month is the sale itself, it explains the saving is about $0 and suggests an earlier month.
 
 ## App 0.16.1 / Backend 0.9.0 (unchanged) — The Hoard B5 follow-up (Isaac's first look)
 - **Refinance, redesigned: "what rate do I need?"** You type what the refinance costs and the month it must pay for itself by (starts at the planned sale; can be changed in the card only). It answers with the rate you need, and a table of that rate and 0.25 / 0.50 / 1.00 points lower: monthly saving, the month it breaks even, and what it saves by the date. A rate box checks a quote (empty = this week's 30-year average). Until a cost is typed it gives no rate (with $0 costs the answer is just a hair under your current rate, which is what 0.16.0 showed).

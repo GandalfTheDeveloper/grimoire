@@ -364,10 +364,10 @@ If anything doesn't match, tell me the step number and what you saw instead.
 3. In Apps Script, **Deploy**, **Manage deployments** lists only the **Grimoire** deployment under Active.
 4. Tell Claude "P1 to P3 passed", or the step number and the words on screen.
 
-## R. App 0.16.1 / backend 0.9.0: The Hoard, round B5 (Mortgage + market data). Apps Script first, then the app
+## R. App 0.16.2 / backend 0.9.0: The Hoard, round B5 (Mortgage + market data). Apps Script first, then the app
 
 ### R1. Versions (phone)
-1. Open **Grimoire**. If an **Update available** banner shows, tap **Update now**. At the bottom of the home screen, **Build** should start with **0.16.1**.
+1. Open **Grimoire**. If an **Update available** banner shows, tap **Update now**. At the bottom of the home screen, **Build** should start with **0.16.2**.
 2. Tap the **gear**, **Connection**, **Save and test**. You should see "Connected. Backend version 0.9.0."
 3. In your Google Sheet there is a tab **budget_market** with about 2,900 rows, columns **Id, CreatedAt, UpdatedAt, SyncedAt, Deleted, SchemaVersion, Date, Mortgage30, Treasury10, FedFunds**. This is public data (not yours), so it is fine to look at; the newest **Date** is the latest Thursday (or Wednesday in a holiday week).
 
@@ -376,7 +376,7 @@ If anything doesn't match, tell me the step number and what you saw instead.
 2. **Your loan** shows **$230,000.00**, **6.5%**, **30 years**; **Principal and interest $1,453.76 a month**.
 3. The month card shows **Payment $1,828.76** (P&I + escrow $375). Tap the **left arrow** seven times: escrow becomes **$350.00** and the payment **$1,803.76** (the older escrow version). Tap the month name to come back.
 4. **Extra principal: what if?** says which way comes out ahead. Change **Savings APY** to `9` and tap outside the box: it now says the savings account comes out ahead.
-5. **Refinance: what rate do I need?** (made-up cost $6,000, break even by the planned sale) says **You need …% or lower to earn back $6,000 by …**, with a table: that rate (about $0 saved by the date) and rates 0.25, 0.50 and 1.00 points lower, each with what it saves a month, the month it breaks even and what it saves by the date.
+5. **Refinance: what rate do I need?** (made-up cost $6,000, break even by the planned sale) says **You need …% or lower to earn back $6,000 by …**, with a table: that rate (about $0 saved by the date) and rates 0.25, 0.50 and 1.00 points lower, each with what it saves a month and the month it breaks even. Because the break-even month is the sale itself here, the line under the sentence says it is about $0 and suggests an earlier month. Change **Break even by** to two years from now: the rate you need drops, the line now says "by the sale in … you would save $…", and the table's last column, **Saved by the sale (…)**, shows the same amount on the first row.
 6. **Market tracker** says **made-up market data**, with two charts. The second is called **What the 10-year Treasury yield needs to do**, with a sentence on the spread under its title and a paragraph about the spread below the charts.
 7. Swipe the row of date buttons left and right: **1M** to **11M**, then **1Y**, **5Y**, **All**. Tap **3M**: the dates under the buttons cover about three months.
 8. On a chart: **pinch** two fingers apart (the dates zoom in, both charts together, and a **Back to 3M** button appears), pinch together (zooms out, past three months into older weeks), **drag sideways** (moves back or forward in time), swipe **up and down** (the page scrolls, the chart does not move), **tap** (a "Week of …" line shows the numbers). Tap **Back to 3M**. On the computer: drag sideways, and pinch on the trackpad (or hold **Ctrl** and scroll the wheel) to zoom.

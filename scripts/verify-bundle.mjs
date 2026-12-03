@@ -335,6 +335,7 @@ check("refinance asks for the cost first (no rate box until then)", /Type what t
 await box("rf-closing", "5000");
 click(q("rf-by-pick"));
 check("cost + date → the rate you need, with a table of that rate and lower ones", !!(await until(() => /You need \d\.\d{3}% or lower to earn back \$5,000 by /.test(text("rf-breakeven")) && q("rf-row-need") && /saved|lost/.test(text("rf-row-m25")))), text("rf-breakeven"));
+check("without a planned sale it says where to set one to see savings by the sale", /Set a planned sale under Edit loan/.test(text("rf-salesave")));
 await box("rf-rate", "5");
 check("checking a rate shows the monthly saving, when it breaks even and the amount by the date", !!(await until(() => /^\$\d/.test(text("rf-monthly")) && /months \(|not by /.test(text("rf-months")) && /saved|lost/.test(text("rf-net")))), text("rf-months"));
 check("the market tab arrives by sync and is charted: 30-year 6.50%, spread 2.25%", !!(await until(() => text("mt-m30") === "6.50%" && text("mt-spread") === "2.25%" && q("mt-chart-rates") && q("mt-chart-needed"), 10000)), text("mt-m30"));
@@ -349,6 +350,7 @@ click(q("hx-set-demo"));
 click(q("back"));
 click(q("hx-tab-mortgage"));
 check("demo: the made-up loan with made-up market data", !!(await until(() => q("hx-demo-banner") && /^\$1,453\.76/.test(text("mt-pi")) && /made-up market data/.test(text("mt-market")) && q("mt-chart-rates"))), text("mt-pi"));
+check("demo: savings by the sale are shown next to the rate you need", !!(await until(() => /by the sale in .* you would save \$/.test(text("rf-salesave")) && /Saved by the sale/.test(text("rf-table")))), text("rf-salesave"));
 click(q("hx-tab-balances"));
 check("demo: the mortgage balance on Balances comes from the loan schedule", !!(await until(() => text("acct-src-Demo Mortgage") === "from the loan schedule")));
 await sleep(300);

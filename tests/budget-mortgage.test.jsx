@@ -310,6 +310,18 @@ describe("Mortgage screen", () => {
     expect(screen.getByTestId("rf-breakeven").textContent).toMatch(/You need \d\.\d{3}% or lower to earn back \$6,000 by /);
     expect(screen.getByTestId("rf-row-need")).toBeTruthy();
     expect(screen.getByTestId("rf-row-m25").textContent).toMatch(/saved/);
+    // break even by the sale itself: the sale column is about $0 and it says to pick an earlier month
+    expect(screen.getByTestId("rf-salesave").textContent).toMatch(/by the sale in .* you would save \$\d+ .*pick an earlier break-even month/);
+    // break even two years from now, sale still 4½ years out: the rate you need goes down and the saving by the sale is real
+    const sale = M.loanOf(demoRecords()).saleDate;
+    const by = addMonths(monthOf(), 24);
+    fireEvent.change(screen.getByTestId("rf-by-y"), { target: { value: by.slice(0, 4) } });
+    fireEvent.change(screen.getByTestId("rf-by-m"), { target: { value: by.slice(5) } });
+    await waitFor(() => expect(screen.getByTestId("rf-salesave").textContent).not.toMatch(/pick an earlier/));
+    const saved = Number(screen.getByTestId("rf-need-sale").textContent.replace(/[$,]/g, ""));
+    expect(saved).toBeGreaterThan(1000);
+    expect(screen.getByTestId("rf-table").textContent).toMatch(new RegExp(`Saved by the sale \\(${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][Number(sale.slice(5)) - 1]} ${sale.slice(0, 4)}\\)`));
+    expect(screen.getByTestId("rf-cell-need").textContent).toBe(screen.getByTestId("rf-need-sale").textContent + " saved");
     expect(screen.getByTestId("mt-chart-rates")).toBeTruthy();
     expect(screen.getByTestId("mt-chart-needed")).toBeTruthy();
     expect(screen.getByTestId("mt-market").textContent).toMatch(/made-up market data/);
@@ -387,5 +399,21 @@ describe("Mortgage screen", () => {
     fireEvent.click(await screen.findByTestId("mt-demo-loan"));
     expect((await screen.findByTestId("mt-pi")).textContent).toMatch(/^\$1,453\.76/);
     expect((await handle().list()).some((x) => x.Type === "loan")).toBe(false);
+  });
+});
+
+describe("saved by the sale, with an earlier break-even month (0.16.2)", () => {
+  it("at the rate needed by month 24, the months from 24 to the sale are savings: the run to the sale = the run to month 24 + what follows", () => {
+    const loan = L({ saleDate: "2031-12" });
+    const refi = { closing: 5000, termMonths: 360, by: "2028-12" };
+    const need = M.breakEvenRate(loan, "2026-12", refi);
+    const toBy = M.refiAt(loan, "2026-12", { ...refi, rate: need });
+    const toSale = M.refiAt(loan, "2026-12", { ...refi, rate: need, by: "2031-12" });
+    expect(toBy.months).toBe(24);
+    expect(Math.abs(toBy.net)).toBeLessThan(5);
+    expect(toSale.months).toBe(60);
+    expect(toSale.net).toBeGreaterThan(2000); // three more years of interest saved, costs already earned back
+    expect(toSale.breakEvenMonths).toBeLessThanOrEqual(24);
+    expect(toSale.monthly).toBe(toBy.monthly);
   });
 });
