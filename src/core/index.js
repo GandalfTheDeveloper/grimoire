@@ -20,7 +20,7 @@ export const db = createDb();
 export const data = createData({ db });
 export const sync = createSync({ data, db, getConfig: loadSyncConfig, getApps: loadAppsOnDevice, getDeviceId });
 export const vault = createVault({ data, db, sync, getDeviceType: deviceType, defaults: Object.fromEntries(APPS.filter((a) => a.vault).map((a) => [a.id, true])) });
-export const { defineCollection, collectionsFor } = createCollections({ data, vault });
+export const { defineCollection, collectionsFor, publicCollection } = createCollections({ data, vault });
 export const files = createFiles({ data, db, vault, sync, shrink: shrinkPhoto });
 export const migration = createMigration({ data, vault, sync, files, collectionsFor });
 export const rekey = createRekey({ data, db, vault, sync, files, collectionsFor, getAppsOnDevice: loadAppsOnDevice, allApps: APPS });

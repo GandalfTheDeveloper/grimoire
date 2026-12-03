@@ -113,6 +113,12 @@ function grimTabAllowed_(handler, coll) {
   return coll.length > 3 && coll.slice(-3) === "enc" && handler.tabs.indexOf(coll.slice(0, -3)) >= 0;
 }
 
+function grimReadOnly_(handler, coll) {
+  const ro = handler.readOnly || [];
+  const base = coll.length > 3 && coll.slice(-3) === "enc" ? coll.slice(0, -3) : coll;
+  return ro.indexOf(coll) >= 0 || ro.indexOf(base) >= 0;
+}
+
 // ---------- the sync of one collection ----------
 
 function grimSyncItem_(ss, handler, item, now, beacon) {
@@ -121,6 +127,9 @@ function grimSyncItem_(ss, handler, item, now, beacon) {
   const tab = app + "_" + coll;
   const records = Array.isArray(item.records) ? item.records : [];
   if (records.length > GRIM_MAX_RECORDS) return { error: "too_many_records" };
+  // Script-written public data tabs (charter section 4) are filled only by the script on a timer.
+  // Devices may read them; a device that tries to write one (or its "enc" twin) is refused and nothing is touched.
+  if (records.length && grimReadOnly_(handler, coll)) return { error: "read_only_collection" };
   const fieldCols = Array.isArray(item.fields) ? item.fields : [];
   for (let i = 0; i < fieldCols.length; i++) {
     if (!GRIM_FIELD_RE.test(String(fieldCols[i])) || GRIM_ENVELOPE.indexOf(fieldCols[i]) >= 0) return { error: "bad_field_name" };

@@ -9,10 +9,10 @@ import { getItem, setItem } from "../../core/storage.js";
 import Overview from "./Overview.jsx";
 import Plan from "./Plan.jsx";
 import Balances from "./Balances.jsx";
-import Later from "./Later.jsx";
 import Transactions from "./Transactions.jsx";
 import Goals from "./Goals.jsx";
 import Retirement from "./Retirement.jsx";
+import Mortgage from "./Mortgage.jsx";
 
 export const SECTIONS = [
   ["overview", "Overview", LayoutDashboard], ["plan", "Plan", ListChecks], ["transactions", "Transactions", Receipt],
@@ -34,7 +34,7 @@ export default function App() {
   else if (tab === "balances") body = <Balances records={records} month={month} setMonth={setMonth} />;
   else if (tab === "goals") body = <Goals records={records} />;
   else if (tab === "retirement") body = <Retirement records={records} demoOn={demoOn} />;
-  else body = <Later section={tab} />;
+  else body = <Mortgage records={records} month={month} setMonth={setMonth} demoOn={demoOn} />;
 
   return (
     <div className="hx" data-testid="hx-app">

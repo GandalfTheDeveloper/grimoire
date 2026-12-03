@@ -1,6 +1,6 @@
 # The Hoard — budget app spec (`budget`)
 
-> **Status: approved by Isaac 2026-11-23 (charter v1.7). Round B1 built 2026-11-23 (app 0.12.0, backend 0.8.0). Round B2 (imports) built 2026-11-23 (app 0.13.0, backend unchanged at 0.8.0); device checks N1–N3 passed 2026-11-23, including a real import. Round B3 (Goals) built 2026-11-23 (app 0.14.0, backend unchanged at 0.8.0); device checks O1–O3 passed 2026-12-02, including Isaac's real Rivian numbers. Round B4 (Retirement) built 2026-12-02 (app 0.15.0, backend unchanged at 0.8.1) and passed device checks Q1–Q3 2026-12-02. B5 next.**
+> **Status: approved by Isaac 2026-11-23 (charter v1.7). Round B1 built 2026-11-23 (app 0.12.0, backend 0.8.0). Round B2 (imports) built 2026-11-23 (app 0.13.0, backend unchanged at 0.8.0); device checks N1–N3 passed 2026-11-23, including a real import. Round B3 (Goals) built 2026-11-23 (app 0.14.0, backend unchanged at 0.8.0); device checks O1–O3 passed 2026-12-02, including Isaac's real Rivian numbers. Round B4 (Retirement) built 2026-12-02 (app 0.15.0, backend unchanged at 0.8.1) and passed device checks Q1–Q3 2026-12-02. Round B5 (Mortgage + market data) built 2026-12-02 (app 0.16.0, backend 0.9.0); device checks R1–R4 to do.**
 > This file lives in the **public** GitHub repo, so it never contains personal figures (income, balances, amounts, merchant names, account names or numbers). All of those are data, entered or imported in the app and stored encrypted in the Sheet. Examples below are generic.
 
 ---
@@ -138,6 +138,8 @@ Envelope per charter: `Id, CreatedAt, UpdatedAt, SyncedAt, Deleted, SchemaVersio
 | `retscen` | `name, ageNow, retireAge, lifeAge, salary, raise, inflation, retPre, retPost, cashRet, spread, spend, ssAmount, ssAge, tradTax, cgTax, extraTo, accounts [{ id, name, tax (trad / roth / taxable / hsa / cash), start, fromAccountId, basisPct, contribMode (amount / pct), contrib, match }]` | One retirement scenario (B4). Percents as fractions, money in today's dollars a year. Random ids |
 | `retpin` | `scenarioId` | The pinned Current plan (B4). One record, fixed neutral id `hx-pin-1`; newest edit wins |
 | `idkey` | `secret` | One record, fixed id `hx-idkey-v1` (4.2) |
+| `loan` | `amount, rate (fraction), termMonths, start (yyyy-MM of the first payment), extras [{ id, month, amount, monthly }], accountId, lineId, followLine, saleDate, refi { closing, rate, termMonths, roll }, whatif { extra, apy, tax }, target { mode (auto / manual), rate }` | The mortgage (B5). One record, fixed neutral id `hx-loan-1`; newest edit wins |
+| `escrow` | `effective (yyyy-MM), taxes, insurance, other` | One version of the monthly escrow (B5). In force from its month until the next version. Random ids |
 | `bal` (automatic) | `accountId, month, amount, auto: true, asOf (yyyy-MM-dd)` | Month-end balance from a history file. Id = HMAC of `bal|account|month`. A typed `bal` for the same month wins |
 
 **Transaction record** (collection `tx`, type `tx`): `v, date, amount (positive), dir (out / in), desc, orig, bankCat, account, src (spend / hist), cls (history: paycheck / transfer / other), kind, lineId, splits [{ lineId, amount }], status (auto / review / manual), ruleId, choices [lineId], note, batch, histOnly, at`. `kind`: spend, refund (subtracted from its line), income, transfer, ignore (hidden but kept, so a re-import can't bring it back), matched (a history row the spending export covers). **A split is stored inside its one transaction record** (`splits`), not as separate part records (B2 decision, 5.4).
@@ -153,9 +155,12 @@ Envelope per charter: `Id, CreatedAt, UpdatedAt, SyncedAt, Deleted, SchemaVersio
 - Account names and numbers in the files map to app accounts through a mapping stored in `budget_data` (never in code).
 - Dates are kept as `yyyy-MM-dd` text, parsed from `M/D/YYYY` without timezone conversion.
 
-### 4.4 Market data (round 5)
-- Apps Script time trigger, weekly: fetch FRED series (Freddie Mac 30-year weekly average, 10-year Treasury daily, Fed funds) and upsert rows into `budget_market` with the standard envelope. Public data only. The app reads it through the normal sync.
-- Needs a charter addition: "script-written public data tabs" (section 9).
+### 4.4 Market data (round B5, built)
+- Apps Script time trigger, weekly (Fridays around 6 AM, `grimMarketTrigger`): fetch the public FRED CSV downloads (`fredgraph.csv?id=`, no API key) of **MORTGAGE30US** (Freddie Mac 30-year, weekly), **DGS10** (10-year Treasury, daily) and **DFF** (Fed funds effective, daily), and upsert into `budget_market` with the standard envelope. Public data only. The app reads it through the normal sync. Charter section 4 ("script-written public data tabs", v1.7) covers it.
+- **One row per Freddie Mac week** (not one row per series and date): `Id` = `mk-<date>`, columns `Date, Mortgage30, Treasury10, FedFunds` (percent, as text). The 10-year and Fed funds values are the average of the daily values in the 7 days ending on the week's date. About 2,900 rows since 1971, 10 columns.
+- Only rows whose values changed are rewritten (a revised week, the new week); unchanged weeks keep their `UpdatedAt` and `SyncedAt`, so devices download only what changed. All three series are fetched before anything is written; an error answer or one with under 100 rows writes nothing.
+- The script takes the script lock, so a fetch never writes while a device syncs.
+- Devices can pull the tab but never write it: the handler lists it as `readOnly` and the sync refuses records for it (or a `marketenc` twin) with `read_only_collection`.
 
 ### 4.5 Rules
 Ordered list. A rule matches on original description (contains / pattern), optionally amount range, account, day-of-month window, or "first match each month" (used for a membership charge that shares a merchant with extra purchases). Action: assign a line, mark as transfer/income, or **ask** with 2–4 choices. Rules apply only to newly imported rows; manual edits always win.
@@ -181,7 +186,7 @@ Ordered list. A rule matches on original description (contains / pattern), optio
 | **B2** | Imports (both formats + mapper), dedupe, transfers, refunds, rules engine, review list, splits, coverage/"no data", automatic balances, Overview plan vs actual | A demo quarter imports correctly; a real import reviewed on device. **Built 2026-11-23 (app 0.13.0); device checks passed 2026-11-23** |
 | **B3** | Goals: Rivian port + progress tracker | Every typed number reproduced within rounding (or Isaac picked). **Built 2026-11-23 (app 0.14.0); device checks O1–O3 passed 2026-12-02** |
 | **B4** | Retirement | Hand-checked scenarios match; save/pin works across devices. **Built and device-checked 2026-12-02 (app 0.15.0)** |
-| **B5** | Mortgage (loan, escrow history, what-ifs, break-even) + market tab via Apps Script | Charter addition approved; chart shows real FRED history |
+| **B5** | Mortgage (loan, escrow history, what-ifs, break-even) + market tab via Apps Script | Charter addition approved; chart shows real FRED history. **Built 2026-12-02 (app 0.16.0, backend 0.9.0); device checks R1–R4 to do** |
 
 ### 5.1 What B1 built (app 0.12.0, backend 0.8.0)
 - **App shell:** tile "The Hoard" (Coins icon) with the Vault lock; seven section tabs (scroll sideways on the phone, centred row from 700 px); one month picker shared by all sections (tap the month name to jump back to this month); its own settings panel (gear). Transactions, Mortgage, Retirement and Goals show which round builds them.
@@ -284,6 +289,39 @@ Ordered list. A rule matches on original description (contains / pattern), optio
 ### 5.10 B4 hand checks (fake numbers; also in the tests and the bundle check)
 One Roth account, $100,000, age 40, retire at 50, plan to 60, 0% inflation, 7% before and after: **$196,715** at 50 (100,000 × 1.07¹⁰). Living like $28,000 needs **$210,427** (28,000 × (1 − 1.07⁻¹⁰) / 0.07 × 1.07); the gap closes with **$992.40 a year = $83 a month** more; it runs out at 59 without it; earliest age **51**. Traditional at 20% tax: $20,000 to spend = $25,000 out a year.
 
+### 5.11 What B5 built (app 0.16.0, backend 0.9.0)
+- **Mortgage section** (`Mortgage.jsx`; editors `MortEdit.jsx`; what-ifs `MortTools.jsx`; market `Market.jsx` + `MarketChart.jsx`; maths `mortgage.js`, pure). Uses the shared month picker.
+- **Your loan:** original amount, rate, term, first payment month, planned sale (optional), which Balances account it fills and which Plan line it pays. Shows P&I, payoff month (with extra payments) and the links.
+- **This month:** owed at month end, principal (with extra) and interest, payment breakdown (P&I, escrow with taxes / insurance / other, total), principal paid so far. Before the first payment it says so.
+- **Amortization:** interest on the balance each month, rounded to the cent (as lenders do); the term's last payment takes the rounding cents, so a 30-year loan is exactly 360 payments. Extra principal: one-off or every month from a month on.
+- **Escrow history:** effective-dated versions ("Escrow changed"); each month uses the version in force.
+- **Plan line follows the loan** (switch in Edit loan, on by default when a line is picked): from the first payment on, the line's amount is P&I + escrow for that month, so an escrow change moves the plan (and Overview) from its month on. Before the first payment, or with the switch off, the typed amount is used. Plan shows "P&I + escrow, from Mortgage" under the amount (not white: it is calculated). Applied in `plan.js` `linesAt`, cached per records list.
+- **Balances:** the linked account's balance comes from the schedule (shown "from the loan schedule") in every month without a typed balance; a typed balance wins for that month only. The month before the first payment owes the full amount; earlier months have none.
+- **Extra principal what-if:** extra $/month from next month (after the month being viewed) → interest saved, payoff month, and a fair comparison with a high-yield savings account (APY, tax rate): both ways spend the same cash each month until the planned sale (or the payoff without extra); savings deposits at month end, monthly compounding. Says which comes out ahead and by how much, and the savings APY that would tie.
+- **Refinance break-even:** closing costs, new rate, new term, roll costs in or pay cash; refinancing at the end of the month being viewed, compared through the planned sale (or the end of the current loan): new payment, monthly saving, months to pay back the closing costs (costs ÷ saving), net saved or lost (payments + still owed at the sale + cash costs), and the **break-even rate** (highest new rate with net ≥ 0, by bisection), plus what it would be a year later.
+- **Market tracker:** latest week's 30-year average, 10-year, spread (4-week average), target, 10-year needed, how far the 10-year still has to fall, Fed funds; as-of date with a staleness note after 13 days; ranges 1 year / 5 years / All (All thinned to about 320 points). Two charts: **Rates** (your rate solid white, target dashed white, 30-year blue, 10-year magenta, Fed funds grey) and **What the 10-year needs to do** (10-year, 10-year needed dashed white, spread green). Colors from the dataviz validator (blue / magenta / green pass every check on the dark card); white = typed lines; legends and dashes so nothing depends on color alone. Caveat that the average is not a quote.
+- **Target rate:** the break-even rate for refinancing in that month (so the line drops as the sale nears), or a typed rate.
+- **Core:** a collection can be declared `publicData: true` (`vaultData.js`): readable, no encrypted twin, never moved in or out of the Vault, exported, imported or re-keyed, not blocked by a locked Vault, and the app gets a read-only handle (`publicCollection(app, name)`: list, get). The Hoard's `market` collection uses it.
+- **Backend 0.9.0:** new `Grim_Market.gs` (fetch, weekly rows, upsert, `grimMarketFetchNow`, `grimMarketTrigger`, `grimInstallMarketWeekly`); `Grim_App_budget.gs` lists `market` as a tab and as `readOnly`; `Grim_Core.gs` refuses device writes to read-only tabs. Script Property `GRIMOIRE_MARKET_LAST` records the last run (time, weeks, rows written, latest week). Needs the "connect to an external service" permission once.
+- **Demo:** a made-up loan ($230,000, 6.5%, 30 years, first payment 30 months ago, one $2,000 extra, two escrow versions, sale in 4½ years, refinance and what-if inputs) linked to the demo Mortgage account and mortgage line, and six years of made-up weekly market data (generated, never stored). An older demo store gets a **Use a made-up loan** button.
+
+### 5.12 B5 decisions
+| Decision | Reasoning |
+|---|---|
+| One market row per week with three value columns, not one row per series and date | A third of the rows (about 2,900 instead of 8,700) for the first download on the phone; every chart needs the three values for the same week anyway. Adding a series later = adding a column (additive) |
+| Daily series reduced to weekly averages in the script | The daily 10-year since 1962 and Fed funds since 1954 would be tens of thousands of rows nobody charts; weekly matches the 30-year series the spread is measured against |
+| Public collections are a core feature (`publicData`), not a Hoard workaround | The Hoard is in the Vault; its normal collections are always encrypted. A public, script-written tab must stay readable, and must never be swept into a Vault move, export or re-key |
+| The backend refuses device writes to the market tab | Charter: the script is the only writer of a public data tab |
+| Refinance compared in undiscounted dollars through the sale | Simple and checkable by hand over a few years; a lower payment with a longer new term is penalised correctly because what is still owed at the sale counts |
+| Break-even rate = highest new rate with net ≥ 0 by the sale | It is the honest "rate that pays for itself", including the term reset, not just costs ÷ monthly saving (that figure is shown too) |
+| Extra-principal comparison spends the same cash both ways; after payoff the whole payment goes to savings | Otherwise the prepay side would look better or worse only because it spent less |
+| Plan line follows P&I + escrow, not extra principal | Extra principal is a choice, not the bill; it shows in the Mortgage section and Balances |
+| Escrow is monthly amounts in three parts (taxes, insurance, other) | Matches an escrow statement; other covers mortgage insurance |
+| Loan record id `hx-loan-1`; escrow ids random | Ids are readable in the Sheet |
+
+### 5.13 B5 hand checks (fake numbers; also in the tests and the bundle check)
+$200,000 at 6% for 30 years: payment = 200,000 × 0.005 / (1 − 1.005⁻³⁶⁰) = **$1,199.10**. First month: interest **$1,000.00**, principal **$199.10**, owed **$199,800.90**. After 12 payments: 200,000 × 1.005¹² − 1,199.10 × (1.005¹² − 1) / 0.005 = **$197,543.99**. With escrow $300 taxes + $100 insurance the payment is **$1,599.10**. Refinancing at the same rate, no costs, same months left: net **$0**. At the savings APY of ((1 + 0.06/12)¹² − 1) / (1 − tax), prepaying and saving tie.
+
 ## 5.5 Rivian formula check (B3)
 For each typed number on "What did it cost you" (all-in total, invested-instead table, untouched-years table, per-month figure), build the formula, compute at current inputs, and compare. Within ~1%: keep the formula. Further off: show Isaac both and he picks. **Done in B3 (5.6, 5.7); the in-app Formula check card repeats it against the seed's typed numbers.**
 
@@ -297,6 +335,8 @@ For each typed number on "What did it cost you" (all-in total, invested-instead 
 - **Two independent "goal lines" for 10-year yield and spread:** they trade off against each other; one "10-year needed" line is the honest version.
 - **Rate-drop alerts:** no notifications (charter).
 - **Bank connections:** never (charter).
+- **A FRED API key:** the public CSV download needs none; a key would be one more secret in Script Properties for no gain (B5).
+- **One market row per series and date:** three times the rows for the same charts (B5, 5.12).
 
 ## 7. Gotchas and open questions
 - **B1:** a hidden (closed) account keeps counting its last balance in net worth, carried forward. Enter 0 as its balance in the month it closed (the editor says so).
@@ -316,4 +356,11 @@ For each typed number on "What did it cost you" (all-in total, invested-instead 
 - **B4:** a scenario is one record, so editing two different inputs of the same scenario on two devices before they sync keeps only the newer device's version. Edit on one device at a time.
 - **B4:** the "% of pay" contributions and the match use the scenario's own gross pay box, not the Plan (the Plan's pay only fills it in when a scenario is created).
 - **B4:** HSA money is treated as tax-free (used for medical bills). Non-medical HSA withdrawals before 65 carry a penalty; after 65 they are taxed like a traditional IRA.
-- **Open:** mortgage loan details entered at B5. Optional monthly market brief written by Claude as a separate doc (public data only), decided at B5.
+- **B5:** the loan is one record, so editing two different loan inputs on two devices before they sync keeps only the newer device's version. Edit on one device at a time.
+- **B5:** with the Plan line following the loan, the Plan's own amount for that line is ignored from the first payment on (it is kept and comes back if the switch is turned off).
+- **B5:** after payoff the followed Plan line is escrow only (taxes and insurance continue); end the line or change escrow when that day comes.
+- **B5:** the target line on the market chart uses today's refinance inputs and sale date for every past month (it shows what the target would have been with today's numbers).
+- **B5:** the 30-year average is a national survey average, not a quote; the "10-year needed" line inherits that caveat.
+- **B5:** FRED revises recent weeks occasionally; the weekly run rewrites only those rows. If FRED changes its CSV layout, the run fails without writing (Executions shows the reason) and the app shows the as-of date going stale.
+- **B5:** not modelled: ARMs, PMI removal at 20% equity (type it as an escrow change), points, mortgage interest deduction, discounting.
+- **Open:** real loan details are entered by Isaac in the app (device check R4). Optional monthly market brief written by Claude as a separate doc (public data only): not built; Isaac's call.

@@ -5,6 +5,7 @@ import { addMonths, monthOf, round2 } from "./plan.js";
 import { toCsv } from "./csv.js";
 import { CHECKS, computeRivian, inputValues } from "./rivian.js";
 import { SPEND_HEADERS, HIST_HEADERS } from "./imports.js";
+import { demoLoanRecords } from "./mortgage.js";
 
 export function demoRecords(now = new Date()) {
   const m0 = monthOf(now);
@@ -59,7 +60,8 @@ export function demoRecords(now = new Date()) {
   const g = out.find((r) => r.type === "linev" && r.data.name === "Groceries");
   out.push(rec("linev", { ...g.data, effective: raise, amount: 450 }));
 
-  // a year of monthly balances: savings and investments climb, card bounces around. Checking, savings and
+  // a year of monthly balances: savings and investments climb, card bounces around. (The mortgage balance comes
+  // from the made-up loan's schedule, round B5.) Checking, savings and
   // the card are left out for the last four months: the demo import fills those from its made-up files.
   for (let i = 0; i < 12; i++) {
     const m = addMonths(start, i);
@@ -101,6 +103,9 @@ export function demoRecords(now = new Date()) {
   out.push(rec("retscen", { ...scen, name: "Demo: retire at 50", retireAge: 50 }, "demo-retscen-2"));
   out.push(rec("retpin", { scenarioId: "demo-retscen-1" }, "demo-retpin"));
 
+  // Mortgage (round B5): a made-up loan that fills the demo Mortgage balance and the plan's mortgage line.
+  out.push(...demoLoanRecords(m0, { accountId: aid.mortgage, lineId: "demo-line-0" }, t + 500));
+
   return out;
 }
 
@@ -109,7 +114,7 @@ function demoBalanceValues(i) {
   return {
     checking: 2500 + wobble(i, 1) * 3, savings: 9000 + i * 450 + wobble(i, 2) * 4, card: i === 7 ? 300 : 1200 + wobble(i, 3) * 4, // month 7 is just after a card payment, like the imported months
     brokerage: 5000 + i * 120 + wobble(i, 4) * 2, ira: 12000 + i * 260 + wobble(i, 5) * 3, hsa: 1500 + i * 60,
-    home: 400000, mortgage: 300000 - i * 400,
+    home: 400000,
   };
 }
 

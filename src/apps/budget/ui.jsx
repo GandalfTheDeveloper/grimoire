@@ -58,11 +58,12 @@ export function Field({ label, hint, children }) {
 }
 
 // <input type="month"> is missing in some browsers (desktop Safari, Firefox), so this is two selects.
-export function MonthInput({ value, onChange, testid }) {
+// back / ahead: how many years before and after this year the year list offers (a loan can be decades long).
+export function MonthInput({ value, onChange, testid, back = 6, ahead = 3 }) {
   const [y, m] = (value || monthOf()).split("-");
   const cy = new Date().getFullYear();
   const years = [];
-  for (let i = cy - 6; i <= cy + 3; i++) years.push(String(i));
+  for (let i = cy - back; i <= cy + ahead; i++) years.push(String(i));
   if (!years.includes(y)) years.push(y);
   return (
     <span className="hx-monthinput" data-testid={testid}>

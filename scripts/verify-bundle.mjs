@@ -311,6 +311,49 @@ click(q("back"));
 click(q("hx-tab-retirement"));
 check("Clear demo data brings the real scenario back", !!(await until(() => !q("hx-demo-banner") && text("ret-egg") === "$196,715 today's dollars")), text("ret-egg"));
 
+// ---------- The Hoard, round B5 (app 0.16.0, backend 0.9.0): Mortgage + public market tab, fake numbers only ----------
+// The Apps Script fills budget_market from a simulated FRED serving made-up series; the device only ever reads it.
+const fakeFred = (url) => { const id = new URL(url).searchParams.get("id"); const v = { MORTGAGE30US: "6.50", DGS10: "4.25", DFF: "4.00" }[id]; return { code: 200, text: [`observation_date,${id}`, ...Array.from({ length: 300 }, (_, i) => `${new Date(Date.UTC(2021, 0, 7) + i * 7 * 86400000).toISOString().slice(0, 10)},${v}`)].join("\n") }; };
+backend.urlFetch = fakeFred;
+backend.run("grimMarketFetchNow")();
+check("the backend's weekly fetch fills budget_market with readable rows (made-up series)", backend.rows("budget_market").length === 300 && backend.rows("budget_market")[0].Id === "mk-2021-01-07" && backend.rows("budget_market")[0].Mortgage30 === "6.5");
+const market0 = JSON.stringify(backend.rows("budget_market"));
+const before5 = dataRows();
+click(q("hx-tab-mortgage"));
+check("Mortgage opens empty with Set up your loan", !!(await until(() => q("mt-empty") && q("mt-setup"))));
+click(q("mt-setup"));
+await until(() => q("le-amount"));
+type(q("le-amount"), "200000"); type(q("le-rate"), "6"); type(q("le-years"), "30");
+click(q("le-save"));
+check("hand check: $200,000 at 6% for 30 years = $1,199.10 P&I; first month $1,000 interest, $199 principal", !!(await until(() => /^\$1,199\.10/.test(text("mt-pi")) && text("mt-interest") === "$1,000" && text("mt-principal") === "$199")), text("mt-pi"));
+click(q("esc-add"));
+await until(() => q("ee-taxes"));
+type(q("ee-taxes"), "300"); type(q("ee-insurance"), "100");
+click(q("ee-save"));
+check("escrow $300 + $100 makes the payment $1,599.10", !!(await until(() => text("mt-total") === "$1,599.10")), text("mt-total"));
+await box("rf-closing", "5000"); await box("rf-rate", "5");
+check("refinance shows the monthly saving, the payback months and a break-even rate", !!(await until(() => /^\$\d/.test(text("rf-monthly")) && /month/.test(text("rf-simple")) && /Break-even rate: \d\.\d{3}%/.test(text("rf-breakeven")))), text("rf-breakeven"));
+check("the market tab arrives by sync and is charted: 30-year 6.50%, spread 2.25%", !!(await until(() => text("mt-m30") === "6.50%" && text("mt-spread") === "2.25%" && q("mt-chart-rates") && q("mt-chart-needed"), 10000)), text("mt-m30"));
+check("the loan and escrow reach the Sheet only as scrambled budget_dataenc rows (loan id hx-loan-1)", !!(await until(() => dataRows() === before5 + 2 && backend.rows("budget_dataenc").some((r) => r.Id === "hx-loan-1"), 8000))
+  && !/200000|1199|escrow|insurance|"loan"/.test(JSON.stringify(backend.rows("budget_dataenc"))), String(dataRows() - before5));
+check("the device never wrote to the market tab", JSON.stringify(backend.rows("budget_market")) === market0 && !backend.sheets.has("budget_marketenc"));
+click(q("app-settings"));
+await until(() => q("hx-set-demo"));
+click(q("hx-set-demo"));
+click(q("back"));
+click(q("hx-tab-mortgage"));
+check("demo: the made-up loan with made-up market data", !!(await until(() => q("hx-demo-banner") && /^\$1,453\.76/.test(text("mt-pi")) && /made-up market data/.test(text("mt-market")) && q("mt-chart-rates"))), text("mt-pi"));
+click(q("hx-tab-balances"));
+check("demo: the mortgage balance on Balances comes from the loan schedule", !!(await until(() => text("acct-src-Demo Mortgage") === "from the loan schedule")));
+await sleep(300);
+check("demo Mortgage wrote nothing to the Sheet", dataRows() === before5 + 2);
+click(q("app-settings"));
+await until(() => q("hx-clear-demo"));
+click(q("hx-clear-demo"));
+click(q("back"));
+click(q("hx-tab-mortgage"));
+check("Clear demo data brings the real loan back", !!(await until(() => !q("hx-demo-banner") && text("mt-total") === "$1,599.10")), text("mt-total"));
+
 w.location.hash = "#/settings";
 await until(() => q("vault-toggle-cookbook"));
 click(q("vault-toggle-cookbook"));

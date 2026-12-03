@@ -4,11 +4,12 @@
 //
 // One shared copy in memory, so the app and its settings panel (open on top of it) always agree.
 import { useEffect, useSyncExternalStore } from "react";
-import { collectionsFor, data as coreData } from "../../core/index.js";
+import { collectionsFor, publicCollection, data as coreData } from "../../core/index.js";
 import { newId } from "../../core/data.js";
 import { getItem, setItem } from "../../core/storage.js";
 import { fromRecord, toFields, TYPES, collOf } from "./schema.js";
 import { demoRecords } from "./demo.js";
+import { demoMarket } from "./mortgage.js";
 
 export const APP_ID = "budget";
 const DEMO_KEY = "demo";
@@ -159,4 +160,31 @@ export function useHoard() {
     return coreData.subscribe((info) => { if (info.app === APP_ID) reloadReal(); });
   }, []);
   return { records: s.demoOn ? s.demo : s.real, demoOn: s.demoOn, loaded: s.loaded || s.demoOn, error: s.demoOn ? "" : s.error };
+}
+
+// ---------- public market data (round B5) ----------
+// The budget_market tab: public, written weekly by the Apps Script, readable, never encrypted, read-only here.
+// Demo mode shows made-up market data instead (generated, never stored).
+let market = { rows: [], loaded: false, error: "" };
+const marketListeners = new Set();
+const setMarket = (m) => { market = m; marketListeners.forEach((l) => l()); };
+export async function reloadMarket() {
+  const h = publicCollection(APP_ID, "market");
+  if (!h) { setMarket({ rows: [], loaded: true, error: "" }); return; }
+  try { setMarket({ rows: await h.list(), loaded: true, error: "" }); }
+  catch (e) { setMarket({ rows: [], loaded: true, error: e && e.message ? e.message : "Could not read the market data" }); }
+}
+let demoMarketCache = null;
+export function useMarket() {
+  const m = useSyncExternalStore((l) => { marketListeners.add(l); return () => marketListeners.delete(l); }, () => market);
+  const s = useSyncExternalStore(subscribe, getSnapshot);
+  useEffect(() => {
+    reloadMarket();
+    return coreData.subscribe((info) => { if (info.app === APP_ID && (!info.coll || info.coll === "market")) reloadMarket(); });
+  }, []);
+  if (s.demoOn) {
+    if (!demoMarketCache) demoMarketCache = demoMarket();
+    return { list: null, demo: demoMarketCache, loaded: true, error: "" };
+  }
+  return { list: m.rows, demo: null, loaded: m.loaded, error: m.error };
 }

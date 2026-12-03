@@ -167,3 +167,8 @@
 .hx-field .hx-numbox input { flex: 1 1 auto; width: auto; min-width: 0; }
 .hx-numbox small { color: var(--dim); font-size: 12px; flex: 0 0 auto; }
 .hx-kv dd small { font-size: 12px; }
+
+/* round B5: Mortgage */
+.hx-legend i.hx-dashkey { border-top: 2px dashed; border-radius: 0; height: 0; width: 14px; vertical-align: 3px; }
+.hx-tiles-tight .hx-tile b { font-size: 16px; overflow-wrap: normal; white-space: nowrap; }
+@media (min-width: 700px) { .hx-tiles-tight .hx-tile b { font-size: 24px; } }

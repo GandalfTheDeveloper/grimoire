@@ -11,6 +11,7 @@
 // Months with no imported spending show "no data", never $0 (spec 2): coverage comes from each import's
 // date range, not from whether transactions exist.
 import { addMonths, isMonth, linesAt, lineGroups, versionAt, sectionsOf, accountsOf, ofType, round2, sum, monthNum, yearOf } from "./plan.js";
+import { makeLoanDerive } from "./mortgage.js";
 
 export const txList = (records) => ofType(records, "tx");
 const lastDay = (m) => `${m}-${String(new Date(Number(m.slice(0, 4)), monthNum(m), 0).getDate()).padStart(2, "0")}`;
@@ -112,7 +113,16 @@ export function paceLabel(actual, planned) {
 // ---------- card owed (spec 3.4): charges since the last card payment ----------
 // A card payment is a transfer INTO the card account. Only derived once a payment has been seen; before that
 // the typed balance is used. A typed balance for the month always wins (balanceAt).
+// Round B5: the mortgage account linked to the loan is derived from the loan's schedule as well
+// (source "schedule"); a typed balance for the month still wins.
 export function makeDerive(records) {
+  const card = makeCardDerive(records), loan = makeLoanDerive(records);
+  if (!card && !loan) return null;
+  if (!loan) return card;
+  if (!card) return loan;
+  return (accountId, month) => loan(accountId, month) || card(accountId, month);
+}
+function makeCardDerive(records) {
   const cards = new Set(accountsOf(records, { includeArchived: true }).filter((a) => a.kind === "card").map((a) => a.id));
   if (!cards.size) return null;
   const byCard = new Map();

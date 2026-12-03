@@ -51,6 +51,7 @@ export default function Balances({ records, month, setMonth }) {
                   {b && b.carried && <small>from {monthLabel(b.month, true)}</small>}
                   {b && !b.carried && b.source === "auto" && <small data-testid={`acct-src-${a.name}`}>from account history, {b.asOf}</small>}
                   {b && !b.carried && b.source === "derived" && <small data-testid={`acct-src-${a.name}`}>charges since the payment on {b.asOf}</small>}
+                  {b && !b.carried && b.source === "schedule" && <small data-testid={`acct-src-${a.name}`}>from the loan schedule</small>}
                 </span>
               </button>
             );

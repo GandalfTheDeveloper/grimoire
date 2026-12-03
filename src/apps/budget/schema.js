@@ -34,13 +34,20 @@
 //   idkey    the secret transaction ids are made with (spec 4.2): { secret }. One record, fixed id.
 //   retscen  one retirement scenario (round B4; fields in retscen.js). Random ids.
 //   retpin   which scenario is the pinned Current plan: { scenarioId }. One record, fixed neutral id hx-pin-1.
+//   loan     the mortgage (round B5; fields in mortgage.js). One record, fixed neutral id hx-loan-1.
+//   escrow   one version of the escrow part of the payment: { effective, taxes, insurance, other } (monthly).
+//
+// Third collection "market" (round B5): PUBLIC market data written only by the Apps Script (charter section 4,
+// tab budget_market). Readable columns, never encrypted, read-only for the app (core publicCollection).
 // Type in "tx": tx (see actuals.js for its fields).
 export const RECORD_FIELDS = { Type: "text", Data: "json" };
+export const MARKET_FIELDS = { Date: "text", Mortgage30: "number", Treasury10: "number", FedFunds: "number" };
 export const COLLECTIONS = [
   { name: "data", fields: RECORD_FIELDS },
   { name: "tx", fields: RECORD_FIELDS },
+  { name: "market", fields: MARKET_FIELDS, publicData: true },
 ];
-export const TYPES = ["section", "linev", "income", "account", "bal", "rule", "goal", "profile", "acctmap", "batch", "idkey", "tx", "goalin", "goalbal", "retscen", "retpin"];
+export const TYPES = ["section", "linev", "income", "account", "bal", "rule", "goal", "profile", "acctmap", "batch", "idkey", "tx", "goalin", "goalbal", "retscen", "retpin", "loan", "escrow"];
 // Which collection a record type lives in.
 export const collOf = (type) => (type === "tx" ? "tx" : "data");
 

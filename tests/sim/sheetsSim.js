@@ -9,7 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../apps-script");
-export const GS_FILES = ["Grim_Router.gs", "Grim_Core.gs", "Grim_Files.gs", "Grim_Backup.gs", "Grim_App_core.gs", "Grim_App_selftest.gs", "Grim_App_fitness.gs", "Grim_App_goldenratio.gs", "Grim_App_budget.gs"];
+export const GS_FILES = ["Grim_Router.gs", "Grim_Core.gs", "Grim_Files.gs", "Grim_Backup.gs", "Grim_Market.gs", "Grim_App_core.gs", "Grim_App_selftest.gs", "Grim_App_fitness.gs", "Grim_App_goldenratio.gs", "Grim_App_budget.gs"];
 
 const EPOCH_1899 = Date.UTC(1899, 11, 30);
 
@@ -110,6 +110,8 @@ export function createBackend({ key = "K".repeat(48), opts = {}, tz = "UTC" } = 
   const drive = createDrive();
   const sheetFile = new drive.SimFile("Grimoire data", [1, 2, 3], "application/vnd.google-apps.spreadsheet", drive.root);
   const triggers = [];
+  // UrlFetchApp: tests set backend.urlFetch = (url) => ({ code, text }). Default: no network.
+  const fetched = [];
   const ss = {
     getId: () => sheetFile.id,
     getSheets: () => [...sheets.values()],
@@ -125,8 +127,16 @@ export function createBackend({ key = "K".repeat(48), opts = {}, tz = "UTC" } = 
     LockService: { getScriptLock: () => ({ tryLock() { if (lock.held) return false; lock.held = true; return true; }, releaseLock() { lock.held = false; } }) },
     ContentService: { createTextOutput: out, MimeType: { JSON: "json" } },
     DriveApp: drive.api,
+    UrlFetchApp: {
+      fetch(url) {
+        fetched.push(url);
+        if (!backend.urlFetch) throw new Error("Address unavailable: " + url);
+        const r = backend.urlFetch(url);
+        return { getResponseCode: () => r.code ?? 200, getContentText: () => r.text ?? "" };
+      },
+    },
     ScriptApp: {
-      WeekDay: { SUNDAY: "SUNDAY" },
+      WeekDay: { SUNDAY: "SUNDAY", FRIDAY: "FRIDAY" },
       getProjectTriggers: () => triggers.map((t) => ({ getHandlerFunction: () => t.fn, _t: t })),
       deleteTrigger(h) { const i = triggers.indexOf(h._t); if (i >= 0) triggers.splice(i, 1); },
       newTrigger(fn) {
@@ -160,7 +170,7 @@ export function createBackend({ key = "K".repeat(48), opts = {}, tz = "UTC" } = 
   }
   // fetch-compatible function for the client. backend.offline = true simulates no network.
   const backend = {
-    ss, sheets, stats, props, lock, ctx, run, post, drive, triggers, offline: false, latency: null, beforeRespond: null,
+    ss, sheets, stats, props, lock, ctx, run, post, drive, triggers, fetched, urlFetch: null, offline: false, latency: null, beforeRespond: null,
     fetch: async (url, init) => {
       if (backend.offline) throw new TypeError("Failed to fetch");
       if (backend.latency) await backend.latency();

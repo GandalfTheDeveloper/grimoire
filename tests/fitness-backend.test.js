@@ -44,7 +44,7 @@ describe("old Shrexy's actions are retired", () => {
     call("sync", { items: [{ app: "fitness", collection: "daily", id: "d-2026-11-03", updatedAt: 5, createdAt: 5, deleted: 0, schemaVersion: 1, values: { Date: "2026-11-03" } }] });
     for (const t of Object.keys(H)) expect(be.ss.getSheetByName(t)).toBeNull();
   });
-  it("reports backend version 0.8.1", () => {
-    expect(call("ping")).toMatchObject({ ok: true, version: "0.8.1" });
+  it("reports the current backend version", () => {
+    expect(call("ping")).toMatchObject({ ok: true, version: "0.9.0" });
   });
 });

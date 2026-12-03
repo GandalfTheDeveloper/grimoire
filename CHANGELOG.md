@@ -24,6 +24,18 @@
 | The Hoard, round B3: Goals (Rivian tool) | 0.14.0 | 0.8.0 (unchanged: no Apps Script update) |
 | Phase 3: retire old Shrexy | 0.14.1 | 0.8.1 (Apps Script update needed, **after** pushing the app) |
 | The Hoard, round B4: Retirement | 0.15.0 | 0.8.1 (unchanged: no Apps Script update) |
+| The Hoard, round B5: Mortgage + market data | 0.16.0 | 0.9.0 (Apps Script update needed, **before** pushing the app) |
+
+## App 0.16.0 / Backend 0.9.0 — The Hoard, round B5: Mortgage + market data
+- **Mortgage section** (replaces the "Round B5" placeholder): your loan (amount, rate, term, first payment, planned sale), this month's balance, principal, interest and payment breakdown, the amortization worked out to the cent, extra principal payments (once or every month).
+- **Escrow history:** effective-dated taxes / insurance / other. The Plan's mortgage line can follow the loan (P&I + escrow), so an escrow change updates the plan from the month it takes effect.
+- **Balances:** the mortgage account's balance comes from the loan schedule ("from the loan schedule") unless you type one for that month.
+- **Extra principal what-if** against a high-yield savings account (same cash both ways, after tax), and **refinance break-even** (monthly saving, months to pay back the costs, net by the planned sale, and the break-even rate).
+- **Market tracker:** public FRED data (Freddie Mac 30-year average, 10-year Treasury, Fed funds) with the spread, your rate, your target and the "10-year needed" line; 1 year / 5 years / All.
+- **Backend 0.9.0:** new `Grim_Market.gs` fetches the public series weekly into the readable tab `budget_market` (one row per week; only changed rows rewritten). Devices may read it but never write it (`read_only_collection`). Run `grimMarketFetchNow` once (asks for the external-service permission), then `grimInstallMarketWeekly`.
+- **Core:** public data collections (`publicData: true`): readable, never in the Vault, read-only for the app.
+- Demo mode has a made-up loan and made-up market data. Loan and escrow records are encrypted like the rest of The Hoard (types `loan`, `escrow`; loan id `hx-loan-1`).
+- **Order matters:** update the Apps Script first (a 0.16.0 app on backend 0.8.1 would log "unknown_collection" for the market tab on every sync), then push the app.
 
 ## App 0.15.0 / Backend 0.8.1 (unchanged) — The Hoard, round B4: Retirement
 - **Retirement section** (replaces the "Round B4" placeholder): a FIRE calculator worked out in today's dollars and shown both ways ("$X at 55 = $Y in 2049 dollars").

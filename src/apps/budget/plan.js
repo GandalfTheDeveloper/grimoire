@@ -4,6 +4,8 @@
 // Plan lines and income are EFFECTIVE-DATED: each change is a new version that applies from its month on,
 // so a raise or a new budget amount never rewrites how past months compare (spec section 2).
 
+import { makeLineFollow } from "./mortgage.js";
+
 // ---------- months ----------
 export const monthOf = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 export const isMonth = (m) => typeof m === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(m);
@@ -108,13 +110,27 @@ export function lineGroups(records) {
   return g;
 }
 
-// Lines in force in `month`: [{ lineId, versionId, ...fields }]. Ended lines are left out.
+// The mortgage line can follow the loan (round B5): its amount is then the loan's P&I + escrow for that month,
+// so an escrow change moves the plan from the month it takes effect. Worked out once per records list.
+const followCache = new WeakMap();
+function lineFollow(records) {
+  if (!Array.isArray(records)) return null;
+  if (!followCache.has(records)) followCache.set(records, makeLineFollow(records));
+  return followCache.get(records);
+}
+
+// Lines in force in `month`: [{ lineId, versionId, ...fields }]. Ended lines are left out. A line that follows
+// the loan carries fromLoan: true and typedAmount (what was typed on the line).
 export function linesAt(records, month) {
   const out = [];
+  const follow = lineFollow(records);
   for (const [lineId, versions] of lineGroups(records)) {
     const v = versionAt(versions, month);
     if (!v || v.data.ended) continue;
-    out.push({ ...v.data, lineId, versionId: v.id });
+    const line = { ...v.data, lineId, versionId: v.id };
+    const loanAmt = follow && line.cadence === "monthly" ? follow(lineId, month) : null;
+    if (loanAmt != null) { line.typedAmount = line.amount; line.amount = loanAmt; line.fromLoan = true; }
+    out.push(line);
   }
   return out;
 }
@@ -205,7 +221,7 @@ export function balanceEntry(records, accountId, month) {
 // Value of an account in `month`: that month's entry (a typed one beats an automatic one), else the derived
 // value (card owed, from charges since the last payment) when `derive` gives one, else the latest earlier
 // entry carried forward. Returns { amount, month (where it came from), carried, source, asOf } or null.
-// source: "manual" | "auto" (account history) | "derived".
+// source: "manual" | "auto" (account history) | "derived" (card) | "schedule" (mortgage, from the loan).
 export function balanceAt(records, accountId, month, derive) {
   let best = null;
   const better = (r, b) => {
@@ -221,7 +237,7 @@ export function balanceAt(records, accountId, month, derive) {
   }
   if (best && best.data.month === month) return { amount: best.data.amount, month, carried: false, source: best.data.auto ? "auto" : "manual", asOf: best.data.asOf || "" };
   const dv = derive ? derive(accountId, month) : null;
-  if (dv) return { amount: dv.amount, month, carried: false, source: "derived", asOf: dv.since || "" };
+  if (dv) return { amount: dv.amount, month, carried: false, source: dv.source || "derived", asOf: dv.since || "" };
   return best ? { amount: best.data.amount, month: best.data.month, carried: true, source: best.data.auto ? "auto" : "manual", asOf: best.data.asOf || "" } : null;
 }
 

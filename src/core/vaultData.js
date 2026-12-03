@@ -4,11 +4,25 @@
 // nothing in the app's code (charter: built so encryption can be switched on for any app).
 //
 // alwaysVault: true is for collections that must never exist in readable form (used by the vault self-test).
+// publicData: true is the opposite (charter section 4, "script-written public data tabs"): public data that the
+// Apps Script writes on a timer, e.g. The Hoard's budget_market. It is always readable, has no encrypted twin,
+// is never moved in or out of the Vault, exported, imported or re-keyed, and the app gets a READ-ONLY handle
+// (list, get) from publicCollection(app, name). The Vault being locked never blocks it: nothing in it is personal.
 import { ENC_SUFFIX } from "./data.js";
 
 export function createCollections({ data, vault }) {
   const byApp = new Map(); // app id -> its collection handles (migration and export walk these)
+  const publicHandles = new Map(); // "app|name" -> read-only handle (not in byApp on purpose)
+  function definePublic(def) {
+    const { publicData, alwaysVault, ...rest } = def;
+    if (alwaysVault) throw new Error(`a collection cannot be both public and always in the Vault: ${def.name}`);
+    const plain = data.define({ ...rest, isActive: () => true });
+    const handle = { app: def.app, name: def.name, fields: plain.def.fields, readOnly: true, list: () => plain.list(), get: (id) => plain.get(id) };
+    publicHandles.set(`${def.app}|${def.name}`, handle);
+    return handle;
+  }
   function defineCollection(def) {
+    if (def.publicData) return definePublic(def);
     if (def.name.length > 20 - ENC_SUFFIX.length) throw new Error(`collection name too long for an encrypted twin: ${def.name}`);
     const always = !!def.alwaysVault;
     const { alwaysVault, ...rest } = def;
@@ -28,5 +42,5 @@ export function createCollections({ data, vault }) {
     byApp.get(def.app).push(handle);
     return handle;
   }
-  return { defineCollection, collectionsFor: (app) => byApp.get(app) || [] };
+  return { defineCollection, collectionsFor: (app) => byApp.get(app) || [], publicCollection: (app, name) => publicHandles.get(`${app}|${name}`) || null };
 }

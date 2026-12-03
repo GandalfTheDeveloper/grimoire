@@ -123,7 +123,8 @@ export default function Plan({ records, month, setMonth, demoOn }) {
                   <small>{lineSub(l, acctName) || cadenceShort[l.cadence]}</small>
                 </span>
                 <span className="hx-line-amt">
-                  <span className="hx-typed" data-testid={`line-amount-${l.name}`}>{fmt(l.amount)}{l.cadence === "monthly" ? "" : l.cadence === "onetime" ? "" : "/yr"}</span>
+                  <span className={l.fromLoan ? "" : "hx-typed"} data-testid={`line-amount-${l.name}`}>{fmt(l.amount)}{l.cadence === "monthly" ? "" : l.cadence === "onetime" ? "" : "/yr"}</span>
+                  {l.fromLoan && <small data-testid={`line-loan-${l.name}`}>P&amp;I + escrow, from Mortgage</small>}
                   {l.cadence !== "monthly" && <small>{fmt(l.perMonth)}/mo avg{l.thisMonth ? ` · ${fmt(l.thisMonth)} this month` : ""}</small>}
                 </span>
               </button>

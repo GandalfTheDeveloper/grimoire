@@ -364,3 +364,35 @@ If anything doesn't match, tell me the step number and what you saw instead.
 3. In Apps Script, **Deploy**, **Manage deployments** lists only the **Grimoire** deployment under Active.
 4. Tell Claude "P1 to P3 passed", or the step number and the words on screen.
 
+## R. App 0.16.0 / backend 0.9.0: The Hoard, round B5 (Mortgage + market data). Apps Script first, then the app
+
+### R1. Versions (phone)
+1. Open **Grimoire**. If an **Update available** banner shows, tap **Update now**. At the bottom of the home screen, **Build** should start with **0.16.0**.
+2. Tap the **gear**, **Connection**, **Save and test**. You should see "Connected. Backend version 0.9.0."
+3. In your Google Sheet there is a tab **budget_market** with about 2,900 rows, columns **Id, CreatedAt, UpdatedAt, SyncedAt, Deleted, SchemaVersion, Date, Mortgage30, Treasury10, FedFunds**. This is public data (not yours), so it is fine to look at; the newest **Date** is the latest Thursday (or Wednesday in a holiday week).
+
+### R2. Demo (do on the phone, the tablet AND the computer)
+1. Open The Hoard, tap the **gear**, tick **Demo mode**, tap the **back arrow**, tap **Mortgage** (swipe the section row left on the phone).
+2. **Your loan** shows **$230,000.00**, **6.5%**, **30 years**; **Principal and interest $1,453.76 a month**.
+3. The month card shows **Payment $1,828.76** (P&I + escrow $375). Tap the **left arrow** seven times: escrow becomes **$350.00** and the payment **$1,803.76** (the older escrow version). Tap the month name to come back.
+4. **Extra principal: what if?** says which way comes out ahead. Change **Savings APY** to `9` and tap outside the box: it now says the savings account comes out ahead.
+5. **Refinance break-even** shows a **Break-even rate: …%** sentence.
+6. **Market tracker** says **made-up market data**, with two charts. Tap **All**, then tap a chart: a "Week of …" line shows the numbers.
+7. Tap **Plan**: the **Mortgage (P&I + escrow)** line shows **$1,828.76** with "P&I + escrow, from Mortgage" under it. Tap **Balances**: **Demo Mortgage** says "from the loan schedule".
+8. Nothing spills off the right edge. Then gear, **Clear demo data**.
+
+### R3. Real market data (phone, demo mode off)
+1. Open The Hoard, tap **Mortgage**. Wait for the green dot.
+2. **Market tracker** shows the latest week (no "made-up" label), the as-of date is within the last week, and both charts draw. Tap **All**: the history goes back to 1971.
+3. This is the round's "done when": tell Claude "R3 passed" (no screenshots needed; the market data is public, but your loan numbers on the same screen are not).
+
+### R4. Your loan (phone, demo mode off; your call when)
+**Your loan numbers are personal: don't send screenshots of the Mortgage section once they are in.**
+1. Tap **Set up your loan**. Type the original amount, rate and term, pick the first payment month, pick your mortgage account under **Balance on the Balances tab** and your mortgage line under **Plan line for the payment**, leave the box ticked, tick **I plan to sell** and pick the month if you want the comparisons to stop there. Tap **Save**.
+2. Compare **Principal and interest** with your lender's statement (escrow not included). If it is off by more than a few cents, check the rate and first payment month.
+3. Tap **Escrow changed**, pick the month your current escrow started, type the monthly taxes and insurance from the escrow statement, tap **Save**. Add older escrow amounts the same way if you want past months exact.
+4. Add any extra principal you have paid (**Add an extra payment**).
+5. **Owed at month end** for last month should match your statement's balance within a few dollars (lenders round slightly differently; small differences are normal, and you can type the exact balance on **Balances → Update balances**).
+6. In the Sheet, **budget_dataenc** gains rows (one with Id **hx-loan-1**) holding only scrambled **Payload** text.
+7. Tell Claude "R1 to R4 passed", or the step number and the words on screen (no real figures).
+
