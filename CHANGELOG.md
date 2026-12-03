@@ -23,6 +23,16 @@
 | The Hoard, round B2: imports | 0.13.0 | 0.8.0 (unchanged: no Apps Script update) |
 | The Hoard, round B3: Goals (Rivian tool) | 0.14.0 | 0.8.0 (unchanged: no Apps Script update) |
 | Phase 3: retire old Shrexy | 0.14.1 | 0.8.1 (Apps Script update needed, **after** pushing the app) |
+| The Hoard, round B4: Retirement | 0.15.0 | 0.8.1 (unchanged: no Apps Script update) |
+
+## App 0.15.0 / Backend 0.8.1 (unchanged) — The Hoard, round B4: Retirement
+- **Retirement section** (replaces the "Round B4" placeholder): a FIRE calculator worked out in today's dollars and shown both ways ("$X at 55 = $Y in 2049 dollars").
+- **Three modes:** Project (balance at retirement with what you put in now, and how long it lasts), Target (retire at A living like $S a year today: the nest egg needed and the monthly contribution that gets there), Earliest age (the first age the money lasts to life expectancy).
+- **Accounts by tax treatment:** traditional (taxed at your effective rate), Roth, brokerage (only gains taxed, cost basis tracked), HSA, cash. Contributions as $ a year or % of pay, plus employer match. Starting balances can follow an account on the Balances tab.
+- **Conservative / expected / optimistic bands** on one chart; **Before 59½** check that flags gap years and lists ways to bridge them; year-by-year table.
+- **Scenarios:** start, rename, duplicate, delete; one pinned **Current plan** that opens by default and syncs across devices. Results follow while you type; a box saves when you leave it.
+- Demo mode has two made-up scenarios. Records are encrypted like the rest of The Hoard (types `retscen`, `retpin`; pin id `hx-pin-1`).
+- No Apps Script change.
 
 ## App 0.14.1 / Backend 0.8.1 — Phase 3: retire old Shrexy
 - **Super Shrexy no longer reads old Shrexy's tabs.** The one-time copy of `DailyLog`, `ExerciseLog`, `RunLog` and `CalendarNotes` (done on every device in 0.8.0) is removed. Your history is in the `fitness_*` tabs and downloads like any other data.

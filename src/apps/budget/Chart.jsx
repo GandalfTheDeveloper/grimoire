@@ -5,6 +5,8 @@ import { useState } from "react";
 import { fmt, fmtShort } from "./money.js";
 import { monthLabel } from "./plan.js";
 
+// Default x labels are months; a chart by age (Retirement) passes its own label(row, short) and rows with x.
+const monthTick = (r, short) => (short ? monthLabel(r.month, true).replace(/ \d{2}(\d{2})$/, " '$1") : monthLabel(r.month, true));
 const W = 360, H = 190, PADL = 44, PADR = 8, PADT = 10, PADB = 22;
 
 function niceTicks(lo, hi, count = 4) {
@@ -19,7 +21,7 @@ function niceTicks(lo, hi, count = 4) {
   return out;
 }
 
-function Frame({ title, series, rows, sel, setSel, children, ticks, y, testid }) {
+function Frame({ title, series, rows, sel, setSel, children, ticks, y, testid, label = monthTick, hint = "Tap a month to see its numbers" }) {
   const n = rows.length;
   const colW = (W - PADL - PADR) / Math.max(1, n);
   const pick = (e) => {
@@ -40,9 +42,9 @@ function Frame({ title, series, rows, sel, setSel, children, ticks, y, testid })
       </figcaption>
       <div className="hx-readout" data-testid={testid ? `${testid}-readout` : undefined} aria-live="polite">
         {s ? <>
-          <b>{monthLabel(s.month, true)}</b>
+          <b>{label(s, false)}</b>
           {series.map((x) => <span key={x.key}><i style={{ background: x.color }} />{x.label} {s[x.key] == null ? "no data" : fmt(s[x.key])}</span>)}
-        </> : <span className="hx-dim">Tap a month to see its numbers</span>}
+        </> : <span className="hx-dim">{hint}</span>}
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={title} onClick={pick} onMouseMove={(e) => e.buttons === 0 && pick(e)} onMouseLeave={() => {}}>
         {ticks.map((t) => (
@@ -52,7 +54,7 @@ function Frame({ title, series, rows, sel, setSel, children, ticks, y, testid })
           </g>
         ))}
         {rows.map((r, i) => (i % Math.ceil(n / 6) === 0 || i === n - 1) && (
-          <text key={r.month} x={PADL + colW * (i + 0.5)} y={H - 6} textAnchor="middle" fontSize="9" fill="var(--dim)">{monthLabel(r.month, true).replace(/ \d{2}(\d{2})$/, " '$1")}</text>
+          <text key={r.month ?? r.x} x={PADL + colW * (i + 0.5)} y={H - 6} textAnchor="middle" fontSize="9" fill="var(--dim)">{label(r, true)}</text>
         ))}
         {sel != null && <rect x={PADL + colW * sel} y={PADT} width={colW} height={H - PADT - PADB} fill="var(--ink)" opacity="0.06" />}
         {children(colW)}
@@ -86,7 +88,7 @@ export function BarChart({ title, rows, series, testid }) {
 }
 
 // Lines skip months with no value (a gap, never a guess).
-export function LineChart({ title, rows, series, testid }) {
+export function LineChart({ title, rows, series, testid, label, hint }) {
   const [sel, setSel] = useState(null);
   const vals = rows.flatMap((r) => series.map((s) => r[s.key]).filter((v) => typeof v === "number"));
   if (!vals.length) return null;
@@ -94,7 +96,7 @@ export function LineChart({ title, rows, series, testid }) {
   const t0 = ticks[0], t1 = ticks[ticks.length - 1];
   const y = (v) => PADT + (1 - (v - t0) / (t1 - t0 || 1)) * (H - PADT - PADB);
   return (
-    <Frame title={title} series={series} rows={rows} sel={sel} setSel={setSel} ticks={ticks} y={y} testid={testid}>
+    <Frame title={title} series={series} rows={rows} sel={sel} setSel={setSel} ticks={ticks} y={y} testid={testid} label={label} hint={hint}>
       {(colW) => series.map((s) => {
         const pts = rows.map((r, i) => (typeof r[s.key] === "number" ? [PADL + colW * (i + 0.5), y(r[s.key])] : null));
         const segs = [];

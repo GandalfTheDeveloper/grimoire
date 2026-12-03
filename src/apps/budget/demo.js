@@ -88,6 +88,19 @@ export function demoRecords(now = new Date()) {
   out.push(rec("goalin", { tool: "rivian", values: {}, linkIncome: false, track: { source: "manual", accountId: "", start: gStart, baseline: 0 } }, "demo-goalin-rivian"));
   [900, 1750, 2700, 3500, 4300].forEach((amount, i) => out.push(rec("goalbal", { tool: "rivian", month: addMonths(gStart, i), amount }, `demo-goalbal-${i}`)));
 
+  // Retirement (round B4): two made-up scenarios, the first pinned as the Current plan.
+  const ra = [
+    { id: "demo-ra-1", name: "Demo 401(k)", tax: "trad", start: 30000, fromAccountId: "", basisPct: 1, contribMode: "pct", contrib: 0.06, match: 0.03 },
+    { id: "demo-ra-2", name: "Demo Robo IRA", tax: "roth", start: 0, fromAccountId: aid.ira, basisPct: 1, contribMode: "amount", contrib: 1800, match: 0 },
+    { id: "demo-ra-3", name: "Demo Brokerage", tax: "taxable", start: 0, fromAccountId: aid.brokerage, basisPct: 0.8, contribMode: "amount", contrib: 1200, match: 0 },
+    { id: "demo-ra-4", name: "Demo HSA", tax: "hsa", start: 0, fromAccountId: aid.hsa, basisPct: 1, contribMode: "amount", contrib: 1000, match: 0 },
+  ];
+  const scen = { name: "Demo plan", ageNow: 32, retireAge: 55, lifeAge: 90, salary: 78000, raise: 0.03, inflation: 0.03, retPre: 0.07, retPost: 0.05, cashRet: 0.04, spread: 0.02,
+    spend: 45000, ssAmount: 24000, ssAge: 67, tradTax: 0.12, cgTax: 0.15, extraTo: "demo-ra-1", accounts: ra };
+  out.push(rec("retscen", scen, "demo-retscen-1"));
+  out.push(rec("retscen", { ...scen, name: "Demo: retire at 50", retireAge: 50 }, "demo-retscen-2"));
+  out.push(rec("retpin", { scenarioId: "demo-retscen-1" }, "demo-retpin"));
+
   return out;
 }
 

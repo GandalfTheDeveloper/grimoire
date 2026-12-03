@@ -271,6 +271,46 @@ click(q("hx-tab-goals"));
 click(q("goal-view-math"));
 check("Clear demo data brings the real Goals back", !!(await until(() => !q("hx-demo-banner") && text("rv-C20") === "$123457 / Year")), text("rv-C20"));
 
+// ---------- The Hoard, round B4 (app 0.15.0): Retirement, fake numbers only ----------
+const box = async (id, value) => { const el = await until(() => q(id)); el.dispatchEvent(new w.FocusEvent("focusin", { bubbles: true })); type(el, value); el.dispatchEvent(new w.FocusEvent("focusout", { bubbles: true })); await sleep(30); };
+const before4 = dataRows();
+click(q("hx-tab-retirement"));
+check("Retirement opens empty with Start a scenario", !!(await until(() => q("ret-empty") && q("ret-start"))));
+click(q("ret-start"));
+check("the first scenario becomes the Current plan and asks for what is missing", !!(await until(() => q("ret-pinned") && /your age now/.test(text("ret-missing")))));
+await box("ri-ageNow", "40"); await box("ri-retireAge", "50"); await box("ri-lifeAge", "60"); await box("ri-spend", "28000");
+await box("ri-inflation", "0"); await box("ri-retPre", "7"); await box("ri-retPost", "7");
+click(q("ra-add"));
+await until(() => q("ra-name"));
+type(q("ra-name"), "Verify Roth");
+const taxSel = q("ra-tax"); taxSel.value = "roth"; taxSel.dispatchEvent(new w.Event("change", { bubbles: true }));
+click(q("ra-src-typed"));
+await until(() => q("ra-start"));
+type(q("ra-start"), "100000");
+click(q("ra-save"));
+check("hand check: $100,000 at 7% for 10 years = $196,715 at 50", !!(await until(() => text("ret-egg") === "$196,715 today's dollars")), text("ret-egg"));
+click(q("ret-mode-target"));
+check("hand check: living like $28,000 for 10 years needs $210,427; $83 a month more", !!(await until(() => text("ret-need") === "$210,427" && text("ret-extra") === "$83 a month more into Verify Roth")), text("ret-need") + " / " + text("ret-extra"));
+click(q("ret-mode-earliest"));
+check("hand check: earliest age 51", !!(await until(() => /^Age 51/.test(text("ret-earliest")))), text("ret-earliest"));
+click(q("ret-mode-project"));
+check("the scenario and the pin reach the Sheet as scrambled rows with neutral ids", !!(await until(() => dataRows() === before4 + 2 && backend.rows("budget_dataenc").some((r) => r.Id === "hx-pin-1"), 8000))
+  && !/28000|Verify Roth|retscen|retpin|My plan/.test(JSON.stringify(backend.rows("budget_dataenc"))), String(dataRows() - before4));
+click(q("app-settings"));
+await until(() => q("hx-set-demo"));
+click(q("hx-set-demo"));
+click(q("back"));
+click(q("hx-tab-retirement"));
+check("demo: the pinned made-up plan opens with a chart, bands and the 59½ check", !!(await until(() => q("hx-demo-banner") && /Demo plan/.test(q("ret-select").selectedOptions[0].textContent) && q("ret-chart") && /Conservative/.test(text("ret-egg-bands")) && q("ret-early"))));
+await sleep(300);
+check("demo Retirement wrote nothing to the Sheet", dataRows() === before4 + 2);
+click(q("app-settings"));
+await until(() => q("hx-clear-demo"));
+click(q("hx-clear-demo"));
+click(q("back"));
+click(q("hx-tab-retirement"));
+check("Clear demo data brings the real scenario back", !!(await until(() => !q("hx-demo-banner") && text("ret-egg") === "$196,715 today's dollars")), text("ret-egg"));
+
 w.location.hash = "#/settings";
 await until(() => q("vault-toggle-cookbook"));
 click(q("vault-toggle-cookbook"));

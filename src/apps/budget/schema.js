@@ -32,13 +32,15 @@
 //            last four), accountId }
 //   batch    one import: { at, files: [{ kind, rows }], ranges: [{ kind, name, accounts, from, to }], summary }
 //   idkey    the secret transaction ids are made with (spec 4.2): { secret }. One record, fixed id.
+//   retscen  one retirement scenario (round B4; fields in retscen.js). Random ids.
+//   retpin   which scenario is the pinned Current plan: { scenarioId }. One record, fixed neutral id hx-pin-1.
 // Type in "tx": tx (see actuals.js for its fields).
 export const RECORD_FIELDS = { Type: "text", Data: "json" };
 export const COLLECTIONS = [
   { name: "data", fields: RECORD_FIELDS },
   { name: "tx", fields: RECORD_FIELDS },
 ];
-export const TYPES = ["section", "linev", "income", "account", "bal", "rule", "goal", "profile", "acctmap", "batch", "idkey", "tx", "goalin", "goalbal"];
+export const TYPES = ["section", "linev", "income", "account", "bal", "rule", "goal", "profile", "acctmap", "batch", "idkey", "tx", "goalin", "goalbal", "retscen", "retpin"];
 // Which collection a record type lives in.
 export const collOf = (type) => (type === "tx" ? "tx" : "data");
 

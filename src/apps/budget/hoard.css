@@ -154,3 +154,16 @@
 .hx-details summary::-webkit-details-marker { display: none; }
 .hx-details[open] summary { margin-bottom: 8px; }
 .hx-flag { font-weight: 700; text-decoration: underline; } /* over 1% in the formula check (red already means spending) */
+
+/* round B4: Retirement */
+.hx-retbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.hx-retbar .hx-select { flex: 1 1 200px; }
+.hx-retactions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.hx-retactions .gr-btn { flex: 1 1 auto; }
+.hx-pin { color: var(--hx-gold); border-color: var(--hx-gold); margin-left: 0; display: inline-flex; align-items: center; gap: 4px; font-size: 13px; padding: 4px 10px; }
+.hx-boxes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+@media (min-width: 700px) { .hx-boxes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.hx-field > .hx-numbox { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0; color: var(--ink); font-size: 16px; }
+.hx-field .hx-numbox input { flex: 1 1 auto; width: auto; min-width: 0; }
+.hx-numbox small { color: var(--dim); font-size: 12px; flex: 0 0 auto; }
+.hx-kv dd small { font-size: 12px; }

@@ -1,6 +1,6 @@
 # The Hoard — budget app spec (`budget`)
 
-> **Status: approved by Isaac 2026-11-23 (charter v1.7). Round B1 built 2026-11-23 (app 0.12.0, backend 0.8.0). Round B2 (imports) built 2026-11-23 (app 0.13.0, backend unchanged at 0.8.0); device checks N1–N3 passed 2026-11-23, including a real import. Round B3 (Goals) built 2026-11-23 (app 0.14.0, backend unchanged at 0.8.0); device checks O1–O3 passed 2026-12-02, including Isaac's real Rivian numbers. B4 next.**
+> **Status: approved by Isaac 2026-11-23 (charter v1.7). Round B1 built 2026-11-23 (app 0.12.0, backend 0.8.0). Round B2 (imports) built 2026-11-23 (app 0.13.0, backend unchanged at 0.8.0); device checks N1–N3 passed 2026-11-23, including a real import. Round B3 (Goals) built 2026-11-23 (app 0.14.0, backend unchanged at 0.8.0); device checks O1–O3 passed 2026-12-02, including Isaac's real Rivian numbers. Round B4 (Retirement) built 2026-12-02 (app 0.15.0, backend unchanged at 0.8.1); device checks Q1–Q3 pending.**
 > This file lives in the **public** GitHub repo, so it never contains personal figures (income, balances, amounts, merchant names, account names or numbers). All of those are data, entered or imported in the app and stored encrypted in the Sheet. Examples below are generic.
 
 ---
@@ -135,6 +135,8 @@ Envelope per charter: `Id, CreatedAt, UpdatedAt, SyncedAt, Deleted, SchemaVersio
 | `profile` | `name, kind (spend / hist), headerKey, map { field: header }, sign (type / negativeOut / positiveOut / debitCredit), dateFmt (mdy / dmy)` | A column mapping saved from the mapper (B2). Recognised by the exact header row |
 | `acctmap` | `key, accountId` | Which app account a file's account text belongs to. Long digit runs are cut to `…1234` before saving; `accountId` "" = not one of my accounts |
 | `batch` | `at, files [{ kind, rows }], ranges [{ kind, name, accounts, from, to }], summary` | One import. Coverage ("no data" vs actual) comes from the `spend` ranges |
+| `retscen` | `name, ageNow, retireAge, lifeAge, salary, raise, inflation, retPre, retPost, cashRet, spread, spend, ssAmount, ssAge, tradTax, cgTax, extraTo, accounts [{ id, name, tax (trad / roth / taxable / hsa / cash), start, fromAccountId, basisPct, contribMode (amount / pct), contrib, match }]` | One retirement scenario (B4). Percents as fractions, money in today's dollars a year. Random ids |
+| `retpin` | `scenarioId` | The pinned Current plan (B4). One record, fixed neutral id `hx-pin-1`; newest edit wins |
 | `idkey` | `secret` | One record, fixed id `hx-idkey-v1` (4.2) |
 | `bal` (automatic) | `accountId, month, amount, auto: true, asOf (yyyy-MM-dd)` | Month-end balance from a history file. Id = HMAC of `bal|account|month`. A typed `bal` for the same month wins |
 
@@ -178,7 +180,7 @@ Ordered list. A rule matches on original description (contains / pattern), optio
 | **B1** | App shell, vault records, Plan (income, sections, lines, cadence, effective dates), Balances (manual), Overview (plan only), demo mode, seed import | Seed imported on phone; plan matches the spreadsheet; demo passes on phone, tablet, computer |
 | **B2** | Imports (both formats + mapper), dedupe, transfers, refunds, rules engine, review list, splits, coverage/"no data", automatic balances, Overview plan vs actual | A demo quarter imports correctly; a real import reviewed on device. **Built 2026-11-23 (app 0.13.0); device checks passed 2026-11-23** |
 | **B3** | Goals: Rivian port + progress tracker | Every typed number reproduced within rounding (or Isaac picked). **Built 2026-11-23 (app 0.14.0); device checks O1–O3 passed 2026-12-02** |
-| **B4** | Retirement | Hand-checked scenarios match; save/pin works across devices |
+| **B4** | Retirement | Hand-checked scenarios match; save/pin works across devices. **Built 2026-12-02 (app 0.15.0)** |
 | **B5** | Mortgage (loan, escrow history, what-ifs, break-even) + market tab via Apps Script | Charter addition approved; chart shows real FRED history |
 
 ### 5.1 What B1 built (app 0.12.0, backend 0.8.0)
@@ -255,6 +257,33 @@ Ordered list. A rule matches on original description (contains / pattern), optio
 | Settings record id is neutral (`hx-goals-1`) | Record ids are readable in the Sheet's Id column |
 | "Behind" is white, not red; the formula check flags >1% with bold, not red | Red means spending |
 
+### 5.8 What B4 built (app 0.15.0, backend unchanged)
+- **Retirement section** (`Retirement.jsx`, inputs in `RetInputs.jsx`, records in `retscen.js`, math in `retire.js`, pure).
+- **Scenario bar:** pick a scenario (the pinned one says "(Current plan)"), Make this my Current plan, Rename, Duplicate, New, Delete (deleting the pinned one leaves nothing pinned). Opening the section always shows the Current plan. The first scenario is pinned automatically. The mode (Project / Target / Earliest age) is device-only (`grimoire:budget:retmode`).
+- **New scenario:** investment accounts from Balances (401(k) and IRA → traditional, brokerage → brokerage, HSA → HSA; linked so their starting balance follows Balances) and this month's gross pay from the Plan. Ages and spending start empty; the screen names what is missing.
+- **Math:** one step per year of age. Before retiring: grow, then that year's contributions (end of year). From retiring: that year's spending comes out at the start of the year, then the rest grows. Money must last through the year before life expectancy. Real returns = (1 + nominal) / (1 + inflation) − 1. Contributions: $ a year (keeps pace with inflation) or % of pay (grows with real raises); employer match as % of pay. Social Security (today's dollars) lowers what must come out from its start age.
+- **Taxes:** spending is after tax. Traditional withdrawals grossed up at the effective rate; brokerage taxed on the gains share at the capital-gains rate, with cost basis tracked in nominal dollars (so it shrinks in today's dollars); Roth, HSA, cash untaxed.
+- **Withdrawal order:** cash, brokerage, traditional, Roth, HSA. Traditional, Roth and HSA count as locked through age 59; years that draw on them are the **Before 59½** gap (amount and years), with bridge options listed (Roth contributions, rule of 55, 72(t), conversion ladder).
+- **Target mode:** finds, by bisection, the extra yearly contribution (today's dollars, into the account picked under "extra savings go to") that leaves exactly $0 at life expectancy; shows the nest egg needed, what current contributions reach, and "$X a month more / less" (or "Enough already"). **Earliest age:** the first retirement age whose money lasts. All three modes also give the conservative and optimistic answers (returns ± the bands setting).
+- **Chart:** total saved by age (today's dollars), three lines: conservative (dim), expected (gold), optimistic (grey); tap an age for a readout. `Chart.jsx` gained optional `label` and `hint` props (month charts unchanged).
+- **Year-by-year table** (folded): saved at start, put in, taken out, tax, and the same balance in that year's dollars.
+- **Editing:** every input box is white (typed). Results follow while typing; the scenario saves when the box is left. Accounts are edited in a panel with Save.
+- **Demo:** two made-up scenarios ("Demo plan", pinned, and "Demo: retire at 50") using the demo Balances accounts plus a typed demo 401(k).
+
+### 5.9 B4 decisions
+| Decision | Reasoning |
+|---|---|
+| Exact real return (1+n)/(1+i)−1, not n − i as the spec said | n − i overstates growth (about 0.2 points a year at 7% and 3%), which compounds into a noticeably rosier plan over 30 years |
+| Yearly steps; deposits at year end, withdrawals at year start | Matches the standard annuity formulas, so every result can be hand-checked; both choices lean conservative |
+| Spending is after tax and grossed up per account | Matches "live like $X today"; the tax mix is the point of a holistic calculator |
+| Gap years still draw on locked accounts, but are flagged with the amount | Shows the size of the bridge needed instead of declaring the plan failed; how to bridge is Isaac's choice |
+| Pin id `hx-pin-1` (not `hx-retpin-1`) | Record ids are readable in the Sheet; the shorter id says nothing about retirement |
+| Saved-but-not-yet-reloaded scenario is held on screen (pending) | Leaving two boxes quickly would otherwise let the second save start from the older record and undo the first |
+| Not modelled in v1: RMDs, tax on Social Security, state tax, contribution limits, randomized simulation | Keeps v1 hand-checkable; noted on screen under the year table |
+
+### 5.10 B4 hand checks (fake numbers; also in the tests and the bundle check)
+One Roth account, $100,000, age 40, retire at 50, plan to 60, 0% inflation, 7% before and after: **$196,715** at 50 (100,000 × 1.07¹⁰). Living like $28,000 needs **$210,427** (28,000 × (1 − 1.07⁻¹⁰) / 0.07 × 1.07); the gap closes with **$992.40 a year = $83 a month** more; it runs out at 59 without it; earliest age **51**. Traditional at 20% tax: $20,000 to spend = $25,000 out a year.
+
 ## 5.5 Rivian formula check (B3)
 For each typed number on "What did it cost you" (all-in total, invested-instead table, untouched-years table, per-month figure), build the formula, compute at current inputs, and compare. Within ~1%: keep the formula. Further off: show Isaac both and he picks. **Done in B3 (5.6, 5.7); the in-app Formula check card repeats it against the seed's typed numbers.**
 
@@ -284,4 +313,7 @@ For each typed number on "What did it cost you" (all-in total, invested-instead 
 - **B3:** "invested instead" always values at the end of 2033 (month 84), as the sheet's wording says; if months saving + loan term run past that, the horizon stretches to cover them but the wording still says 2033.
 - **B3:** the years in the wording (2027–2029, 2033) are the sheet's and do not move with the months-saving input.
 - **Pre-existing (B1 seed), found in B3:** the B1 seed file gave records readable ids (e.g. `seed-line-<name>`, `seed-goal-<tool>`), and record ids are readable in the Sheet's Id column, so line names show there in plain text even though every Payload is encrypted. Fix in a later round: re-save those records under random ids (and mark the old ones deleted).
+- **B4:** a scenario is one record, so editing two different inputs of the same scenario on two devices before they sync keeps only the newer device's version. Edit on one device at a time.
+- **B4:** the "% of pay" contributions and the match use the scenario's own gross pay box, not the Plan (the Plan's pay only fills it in when a scenario is created).
+- **B4:** HSA money is treated as tax-free (used for medical bills). Non-medical HSA withdrawals before 65 carry a penalty; after 65 they are taxed like a traditional IRA.
 - **Open:** mortgage loan details entered at B5. Optional monthly market brief written by Claude as a separate doc (public data only), decided at B5.

@@ -1,7 +1,6 @@
 // Sections that are built in later rounds (spec section 5). Shown so the layout is final from B1 on.
 const TEXT = {
   mortgage: ["Round B5", "Loan, escrow history, extra-principal what-if, refinance break-even and the market tracker."],
-  retirement: ["Round B4", "FIRE calculator with saved scenarios and one pinned Current plan."],
 };
 export default function Later({ section }) {
   const [round, text] = TEXT[section] || ["Later", ""];
