@@ -172,3 +172,15 @@
 .hx-legend i.hx-dashkey { border-top: 2px dashed; border-radius: 0; height: 0; width: 14px; vertical-align: 3px; }
 .hx-tiles-tight .hx-tile b { font-size: 16px; overflow-wrap: normal; white-space: nowrap; }
 @media (min-width: 700px) { .hx-tiles-tight .hx-tile b { font-size: 24px; } }
+.hx-rftable td:first-child, .hx-rftable th:first-child { text-align: left; padding-left: 0; }
+.hx-rftable td small { display: block; color: var(--dim); font-size: 11px; }
+.hx-rftable tr.hx-row-strong td { font-weight: 600; }
+/* 0.16.1: chart gestures. pan-y keeps vertical swipes scrolling the page; sideways drags and pinches go to the chart */
+.hx-zoomable { touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
+.hx-chart-note { margin: 2px 0 6px; font-size: 12px; }
+.hx-chips { display: flex; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch; padding: 2px 0 6px; scrollbar-width: none; }
+.hx-chips::-webkit-scrollbar { display: none; }
+.hx-chips button { flex: 0 0 auto; min-width: 44px; padding: 7px 10px; border-radius: 16px; border: 1px solid var(--line); background: transparent; color: var(--sub); font: inherit; font-size: 13px; }
+.hx-chips button.on { background: var(--ink); color: var(--card); border-color: var(--ink); }
+.hx-chips .hx-chip-gap { flex: 0 0 1px; background: var(--line); margin: 4px 2px; }
+.hx-window { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; min-height: 28px; }

@@ -25,6 +25,13 @@
 | Phase 3: retire old Shrexy | 0.14.1 | 0.8.1 (Apps Script update needed, **after** pushing the app) |
 | The Hoard, round B4: Retirement | 0.15.0 | 0.8.1 (unchanged: no Apps Script update) |
 | The Hoard, round B5: Mortgage + market data | 0.16.0 | 0.9.0 (Apps Script update needed, **before** pushing the app) |
+| The Hoard B5 follow-up: refinance "rate I need", market chart zoom | 0.16.1 | 0.9.0 (unchanged: no Apps Script update) |
+
+## App 0.16.1 / Backend 0.9.0 (unchanged) — The Hoard B5 follow-up (Isaac's first look)
+- **Refinance, redesigned: "what rate do I need?"** You type what the refinance costs and the month it must pay for itself by (starts at the planned sale; can be changed in the card only). It answers with the rate you need, and a table of that rate and 0.25 / 0.50 / 1.00 points lower: monthly saving, the month it breaks even, and what it saves by the date. A rate box checks a quote (empty = this week's 30-year average). Until a cost is typed it gives no rate (with $0 costs the answer is just a hair under your current rate, which is what 0.16.0 showed).
+- Break-even month is now the month the interest saved adds up to the cost (counting the slower paydown of a fresh loan), not costs ÷ monthly saving.
+- The market chart's automatic target needs a typed cost too.
+- **Market tracker:** plain labels (10-year **Treasury yield**, 30-year **mortgage** average, Fed funds explained), "What the 10-year Treasury yield needs to do", and an explanation of the spread. Date buttons 1–11 months, 1 year, 5 years, All in one scrolling row. **Pinch to zoom** and **drag to move** on either chart (both move together; Ctrl + wheel or trackpad pinch on a computer), with **Back to …** to return.
 
 ## App 0.16.0 / Backend 0.9.0 — The Hoard, round B5: Mortgage + market data
 - **Mortgage section** (replaces the "Round B5" placeholder): your loan (amount, rate, term, first payment, planned sale), this month's balance, principal, interest and payment breakdown, the amortization worked out to the cent, extra principal payments (once or every month).

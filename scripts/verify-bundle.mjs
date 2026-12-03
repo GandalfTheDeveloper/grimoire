@@ -331,9 +331,15 @@ await until(() => q("ee-taxes"));
 type(q("ee-taxes"), "300"); type(q("ee-insurance"), "100");
 click(q("ee-save"));
 check("escrow $300 + $100 makes the payment $1,599.10", !!(await until(() => text("mt-total") === "$1,599.10")), text("mt-total"));
-await box("rf-closing", "5000"); await box("rf-rate", "5");
-check("refinance shows the monthly saving, the payback months and a break-even rate", !!(await until(() => /^\$\d/.test(text("rf-monthly")) && /month/.test(text("rf-simple")) && /Break-even rate: \d\.\d{3}%/.test(text("rf-breakeven")))), text("rf-breakeven"));
+check("refinance asks for the cost first (no rate box until then)", /Type what the refinance would cost/.test(text("rf-breakeven")) && !q("rf-rate"));
+await box("rf-closing", "5000");
+click(q("rf-by-pick"));
+check("cost + date → the rate you need, with a table of that rate and lower ones", !!(await until(() => /You need \d\.\d{3}% or lower to earn back \$5,000 by /.test(text("rf-breakeven")) && q("rf-row-need") && /saved|lost/.test(text("rf-row-m25")))), text("rf-breakeven"));
+await box("rf-rate", "5");
+check("checking a rate shows the monthly saving, when it breaks even and the amount by the date", !!(await until(() => /^\$\d/.test(text("rf-monthly")) && /months \(|not by /.test(text("rf-months")) && /saved|lost/.test(text("rf-net")))), text("rf-months"));
 check("the market tab arrives by sync and is charted: 30-year 6.50%, spread 2.25%", !!(await until(() => text("mt-m30") === "6.50%" && text("mt-spread") === "2.25%" && q("mt-chart-rates") && q("mt-chart-needed"), 10000)), text("mt-m30"));
+click(q("mt-range-6m"));
+check("the date chips include 1–11 months; 6M shows about half a year", !!(await until(() => q("mt-range-6m").getAttribute("aria-pressed") === "true" && /Treasury yield needs to do/.test(text("mt-chart-needed")))), text("mt-window"));
 check("the loan and escrow reach the Sheet only as scrambled budget_dataenc rows (loan id hx-loan-1)", !!(await until(() => dataRows() === before5 + 2 && backend.rows("budget_dataenc").some((r) => r.Id === "hx-loan-1"), 8000))
   && !/200000|1199|escrow|insurance|"loan"/.test(JSON.stringify(backend.rows("budget_dataenc"))), String(dataRows() - before5));
 check("the device never wrote to the market tab", JSON.stringify(backend.rows("budget_market")) === market0 && !backend.sheets.has("budget_marketenc"));

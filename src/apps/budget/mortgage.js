@@ -8,7 +8,8 @@
 //             extras: [{ id, month, amount, monthly }] (extra principal already paid or planned; monthly = every
 //             month from that month on), accountId (Balances account it fills), lineId (Plan line),
 //             followLine (the Plan line's amount = P&I + escrow), saleDate ("YYYY-MM" or ""),
-//             refi: { closing, rate, termMonths, roll }, whatif: { extra, apy, tax },
+//             refi: { closing, rate (a quote to check), termMonths, roll, by ("YYYY-MM" to break even by; empty =
+//             the planned sale) }, whatif: { extra, apy, tax },
 //             target: { mode: "auto" | "manual", rate } }
 //   escrow  one VERSION of the escrow part of the payment, in force from its month on (random ids):
 //           { effective: "YYYY-MM", taxes, insurance, other }  (monthly amounts)
@@ -46,7 +47,7 @@ export function normalizeLoan(d = {}) {
     amount: num(d.amount), rate: num(d.rate), termMonths: num(d.termMonths), start: isM(d.start) ? d.start : "",
     extras: (Array.isArray(d.extras) ? d.extras : []).filter((x) => x && isM(x.month) && num(x.amount) > 0),
     accountId: d.accountId || "", lineId: d.lineId || "", followLine: !!d.followLine, saleDate: isM(d.saleDate) ? d.saleDate : "",
-    refi: { closing: num(refi.closing), rate: num(refi.rate), termMonths: num(refi.termMonths) || 360, roll: !!refi.roll },
+    refi: { closing: num(refi.closing), rate: num(refi.rate), termMonths: num(refi.termMonths) || 360, roll: !!refi.roll, by: isM(refi.by) ? refi.by : "" },
     whatif: { extra: num(wi.extra), apy: num(wi.apy), tax: num(wi.tax) ?? 0 },
     target: { mode: tg.mode === "manual" ? "manual" : "auto", rate: num(tg.rate) },
   };
@@ -195,32 +196,45 @@ function runForward(principal, rate, pay, months) {
   return { paid, bal: Math.max(0, bal) };
 }
 
-// Refinance at the end of `month` (the balance after that month's payment), compared through the planned sale
-// (or, without one, through the end of the current loan): payments made + what is still owed at the sale +
-// closing costs paid in cash. Undiscounted dollars, the simple honest comparison for a few years.
-export function refiAt(loan, month, { closing = 0, rate, termMonths = 360, roll = false } = {}, sch = schedule(loan)) {
+// The date a refinance has to pay for itself by: the date typed in the refinance card, else the planned sale.
+export const refiBy = (loan) => (loan && (loan.refi.by || loan.saleDate)) || "";
+
+// Refinance at the end of `month` (the balance after that month's payment) at `rate`, and compare month by month
+// until `by` (the refinance card's date, else the planned sale; without either, the end of the current loan).
+// "Ahead" after k months = (old payments − new payments) + (old balance − new balance) − costs paid in cash.
+// The balance part matters: a fresh 30-year loan pays principal down more slowly, so part of a lower payment
+// is not a saving, and when you sell you owe more. Undiscounted dollars (fine over a few years).
+//   monthly          old P&I − new P&I
+//   breakEvenMonths  the first month "ahead" reaches $0 (null if not by the date); breakEvenDate its month
+//   net              "ahead" at the date: saved (> 0) or lost (< 0)
+export function refiAt(loan, month, { closing = 0, rate, termMonths = 360, roll = false, by = "" } = {}, sch = schedule(loan)) {
   if (!sch || rate == null || !(termMonths > 0)) return null;
   const bal = balanceAt(sch, loan, month);
   if (!(bal > 0)) return null;
   const oldPay = sch.pay;
-  const left = runForward(bal, loan.rate, oldPay, 1200);
-  const remaining = Math.ceil(left.paid / oldPay - 0.01); // months the current loan still runs (no more extras)
-  const months = loan.saleDate ? monthsDiff(month, loan.saleDate) : remaining;
+  const until = by || loan.refi.by || loan.saleDate;
+  const months = until ? monthsDiff(month, until) : Math.ceil(runForward(bal, loan.rate, oldPay, 1200).paid / oldPay - 0.01);
   if (!(months > 0)) return null;
   const c = Number(closing) || 0;
   const newPrincipal = bal + (roll ? c : 0);
   const newPay = payment(newPrincipal, rate, termMonths);
-  const o = runForward(bal, loan.rate, oldPay, months), n = runForward(newPrincipal, rate, newPay, months);
-  const net = o.paid + o.bal - (n.paid + n.bal + (roll ? 0 : c));
-  const monthly = r2(oldPay - newPay);
+  const ro = loan.rate / 12, rn = rate / 12;
+  let ob = bal, nb = newPrincipal, op = 0, np = 0, beMonths = null, net = -(roll ? 0 : c) + (bal - newPrincipal);
+  for (let k = 1; k <= months; k++) {
+    if (ob > 0.004) { const i = ob * ro, p = Math.min(oldPay, ob + i); op += p; ob = ob + i - p; }
+    if (nb > 0.004) { const i = nb * rn, p = Math.min(newPay, nb + i); np += p; nb = nb + i - p; }
+    net = op + Math.max(0, ob) - (np + Math.max(0, nb) + (roll ? 0 : c));
+    if (beMonths == null && net >= 0) beMonths = k;
+  }
   return {
-    balance: bal, months, oldPay, newPay, monthly, net: r2(net),
-    simpleMonths: monthly > 0 ? Math.ceil(c / monthly) : null, // closing costs ÷ monthly saving
-    oldOwed: r2(o.bal), newOwed: r2(n.bal),
+    balance: bal, months, until, oldPay, newPay, monthly: r2(oldPay - newPay), cost: c, net: r2(net),
+    breakEvenMonths: beMonths, breakEvenDate: beMonths != null ? addM(month, beMonths) : "",
+    oldOwed: r2(Math.max(0, ob)), newOwed: r2(Math.max(0, nb)),
   };
 }
 
-// The highest new rate that still pays for itself by the sale (net ≥ 0). null if even 0% does not.
+// The rate needed: the highest new rate that earns back the costs by the date (net ≥ 0). null if even 0% does
+// not. With costs of $0 it sits just under the current rate (any lower rate wins), so the card asks for costs.
 export function breakEvenRate(loan, month, refi, sch = schedule(loan)) {
   const f = (rate) => { const x = refiAt(loan, month, { ...refi, rate }, sch); return x ? x.net : null; };
   const at0 = f(0);
@@ -231,11 +245,12 @@ export function breakEvenRate(loan, month, refi, sch = schedule(loan)) {
   return Math.floor(lo * 100000) / 100000;
 }
 
-// The target rate: typed (manual) or the break-even rate for refinancing in that month (auto).
+// The target rate: typed (manual) or the rate needed for refinancing in that month (auto), with the refinance
+// card's costs, term and date. No costs typed = no automatic target (it would just be the current rate).
 export function targetRateAt(loan, month, sch = schedule(loan)) {
   if (!loanReady(loan)) return null;
   if (loan.target.mode === "manual") return loan.target.rate;
-  if (month < loan.start) return null;
+  if (month < loan.start || !(loan.refi.closing > 0)) return null;
   return breakEvenRate(loan, month, loan.refi, sch);
 }
 
@@ -277,18 +292,51 @@ export function marketSeries(rows, loan) {
   return out;
 }
 
-// Rows for a time range ("1y", "5y", "all") ending at the latest row, thinned to at most `max` points
-// (the last row is always kept) so "all" stays light on a phone.
-export function rangeRows(rows, range, max = 320) {
-  if (!rows.length) return [];
-  const last = rows[rows.length - 1].date;
-  const years = range === "1y" ? 1 : range === "5y" ? 5 : null;
-  const from = years ? `${Number(last.slice(0, 4)) - years}${last.slice(4)}` : "";
-  const list = from ? rows.filter((r) => r.date > from) : rows;
+// ---------- chart window (ranges, pinch-zoom, pan) ----------
+// Ranges: "1m".."11m" (months), "1y", "5y", "all". The window is a pair of indices [start, end] into the full
+// list of weeks, so zooming out past a range keeps going into older history.
+export const RANGE_KEYS = [...Array.from({ length: 11 }, (_, i) => `${i + 1}m`), "1y", "5y", "all"];
+export function windowFor(rows, range) {
+  const n = rows.length;
+  if (!n) return [0, -1];
+  const last = rows[n - 1].date;
+  const months = /^(\d{1,2})m$/.test(range) ? Number(range.slice(0, -1)) : range === "1y" ? 12 : range === "5y" ? 60 : null;
+  if (months == null) return [0, n - 1];
+  const t = new Date(`${last}T12:00:00Z`);
+  t.setUTCMonth(t.getUTCMonth() - months);
+  const from = t.toISOString().slice(0, 10);
+  let s = n - 1;
+  while (s > 0 && rows[s - 1].date > from) s--;
+  return [Math.min(s, Math.max(0, n - 2)), n - 1]; // at least two weeks
+}
+const MIN_SPAN = 3; // weeks: the most you can zoom in (4 points)
+function clampWindow(s, span, n) {
+  span = Math.max(Math.min(MIN_SPAN, n - 1), Math.min(span, n - 1));
+  s = Math.max(0, Math.min(s, n - 1 - span));
+  return [Math.round(s), Math.round(s + span)];
+}
+// factor < 1 zooms in (fewer weeks), > 1 zooms out; center = where the fingers are, 0 (left) … 1 (right)
+export function zoomWindow([s, e], n, factor, center = 0.5) {
+  if (n < 2) return [0, n - 1];
+  const span = e - s, next = span * factor;
+  const at = s + span * Math.max(0, Math.min(1, center));
+  return clampWindow(at - next * center, next, n);
+}
+// delta in parts of the window's width: negative = back in time
+export function panWindow([s, e], n, delta) {
+  if (n < 2) return [0, n - 1];
+  const span = e - s;
+  return clampWindow(s + span * delta, span, n);
+}
+// A window's rows, thinned to at most `max` points (the last row of the window is always kept).
+export function windowRows(rows, [s, e], max = 320) {
+  const list = rows.slice(Math.max(0, s), e + 1);
   if (list.length <= max) return list;
   const step = Math.ceil(list.length / max);
   return list.filter((_, i) => i % step === 0 || i === list.length - 1);
 }
+// Kept for the tests and anything older: a range's rows, thinned.
+export const rangeRows = (rows, range, max = 320) => windowRows(rows, windowFor(rows, range), max);
 
 // Made-up weekly market data for demo mode (never real numbers, never the Sheet). Six years back from `now`.
 export function demoMarket(now = new Date()) {

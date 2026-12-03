@@ -121,36 +121,81 @@ describe("extra principal vs a savings account", () => {
   });
 });
 
-describe("refinance break-even", () => {
+describe("refinance: the rate you need", () => {
   const sold = L({ saleDate: "2031-12" });
   it("same rate, no costs, the same months left: nothing changes", () => {
     const x = M.refiAt(L(), "2026-12", { closing: 0, rate: 0.06, termMonths: 336 });
     expect(x.monthly).toBe(0);
     expect(Math.abs(x.net)).toBeLessThan(1);
   });
-  it("monthly saving, closing costs paid back after ⌈costs ÷ saving⌉ months, net by the sale", () => {
+  it("with $0 costs the 'rate needed' sits just under the current rate (why the card now asks for the cost)", () => {
+    // a fresh 30-year loan pays principal down more slowly, so at the SAME rate you are slightly behind by the sale
+    const need = M.breakEvenRate(sold, "2026-12", { closing: 0, termMonths: 360 });
+    expect(need).toBeLessThan(0.06);
+    expect(need).toBeGreaterThan(0.0595);
+  });
+  it("saved by the date = interest saved − the cost (cash), and it breaks even the month the interest saved reaches the cost", () => {
     const x = M.refiAt(sold, "2026-12", { closing: 5000, rate: 0.05, termMonths: 360 });
     expect(x.balance).toBe(M.balanceAt(M.schedule(sold), sold, "2026-12"));
     expect(x.newPay).toBe(M.payment(x.balance, 0.05, 360));
     expect(x.monthly).toBe(Math.round((1199.1 - x.newPay) * 100) / 100);
-    expect(x.simpleMonths).toBe(Math.ceil(5000 / x.monthly));
     expect(x.months).toBe(60);
-    expect(x.net).toBeGreaterThan(0);
+    // worked out independently: month by month interest on each balance
+    let ob = x.balance, nb = x.balance, saved = 0, be = null, k = 0;
+    while (k < 60) { k++; const io = ob * 0.005, inn = nb * (0.05 / 12); saved += io - inn; ob += io - 1199.1; nb += inn - x.newPay; if (be == null && saved >= 5000) be = k; }
+    expect(Math.abs(x.net - (saved - 5000))).toBeLessThan(0.05);
+    expect(x.breakEvenMonths).toBe(be);
+    expect(x.breakEvenDate).toBe(M.addM("2026-12", be));
   });
-  it("break-even rate: net is 0 there, negative just above; it drops as the sale gets closer", () => {
+  it("the rate you need earns back exactly the cost by the date; just above it loses; it drops as the date nears", () => {
     const refi = { closing: 5000, termMonths: 360 };
-    const be = M.breakEvenRate(sold, "2026-12", refi);
-    expect(be).toBeGreaterThan(0.04);
-    expect(be).toBeLessThan(0.06);
-    expect(Math.abs(M.refiAt(sold, "2026-12", { ...refi, rate: be }).net)).toBeLessThan(5);
-    expect(M.refiAt(sold, "2026-12", { ...refi, rate: be + 0.001 }).net).toBeLessThan(0);
-    expect(M.breakEvenRate(sold, "2027-12", refi)).toBeLessThan(be);
-    expect(M.breakEvenRate(L({ saleDate: "2027-01" }), "2026-12", { closing: 50000, termMonths: 360 })).toBe(null); // nothing pays back $50k in a month
+    const need = M.breakEvenRate(sold, "2026-12", refi);
+    expect(need).toBeGreaterThan(0.04);
+    expect(need).toBeLessThan(0.06);
+    const at = M.refiAt(sold, "2026-12", { ...refi, rate: need });
+    expect(Math.abs(at.net)).toBeLessThan(5);
+    expect(at.breakEvenMonths == null || at.breakEvenMonths >= 59).toBe(true);
+    expect(M.refiAt(sold, "2026-12", { ...refi, rate: need + 0.001 }).net).toBeLessThan(0);
+    expect(M.breakEvenRate(sold, "2027-12", refi)).toBeLessThan(need);
+    expect(M.breakEvenRate(L({ saleDate: "2027-01" }), "2026-12", { closing: 50000, termMonths: 360 })).toBe(null);
   });
-  it("the target is the break-even rate unless one is typed", () => {
+  it("the card's own date wins over the planned sale", () => {
+    const own = L({ saleDate: "2031-12", refi: { by: "2028-06" } });
+    expect(M.refiBy(own)).toBe("2028-06");
+    expect(M.refiAt(own, "2026-12", { closing: 5000, rate: 0.05, termMonths: 360 }).months).toBe(18);
+    expect(M.refiAt(own, "2026-12", { closing: 5000, rate: 0.05, termMonths: 360, by: "2029-12" }).months).toBe(36);
+  });
+  it("the target is the rate you need (only once a cost is typed), or a typed rate", () => {
     const auto = L({ saleDate: "2031-12", refi: { closing: 5000, termMonths: 360 } });
     expect(M.targetRateAt(auto, "2026-12")).toBe(M.breakEvenRate(auto, "2026-12", auto.refi));
+    expect(M.targetRateAt(L({ saleDate: "2031-12" }), "2026-12")).toBe(null);
     expect(M.targetRateAt(L({ target: { mode: "manual", rate: 0.05 } }), "2026-12")).toBe(0.05);
+  });
+});
+
+describe("chart window: ranges, pinch-zoom, drag", () => {
+  const rows = M.demoMarket(new Date(2026, 10, 30));
+  const n = rows.length;
+  it("1–11 months, 1 year, 5 years, All", () => {
+    expect(M.RANGE_KEYS).toEqual(["1m", "2m", "3m", "4m", "5m", "6m", "7m", "8m", "9m", "10m", "11m", "1y", "5y", "all"]);
+    const weeks = (k) => { const [s, e] = M.windowFor(rows, k); return e - s + 1; };
+    expect(weeks("1m")).toBeGreaterThanOrEqual(4); expect(weeks("1m")).toBeLessThanOrEqual(5);
+    expect(weeks("6m")).toBeGreaterThanOrEqual(26); expect(weeks("6m")).toBeLessThanOrEqual(27);
+    expect(weeks("all")).toBe(n);
+    for (const k of M.RANGE_KEYS) expect(M.windowFor(rows, k)[1]).toBe(n - 1);
+  });
+  it("pinching in halves the weeks around the fingers; out widens into older history; never fewer than 4 weeks", () => {
+    expect(M.zoomWindow([200, 300], n, 0.5, 0.5)).toEqual([225, 275]);
+    expect(M.zoomWindow([200, 300], n, 0.5, 1)).toEqual([250, 300]);
+    expect(M.zoomWindow([200, 300], n, 2, 0.5)).toEqual([112, 312]); // 200 weeks wide, pushed back from the end
+    expect(M.zoomWindow([0, n - 1], n, 3, 0.5)).toEqual([0, n - 1]);
+    const tiny = M.zoomWindow([300, 310], n, 0.01, 0.5);
+    expect(tiny[1] - tiny[0]).toBe(3);
+  });
+  it("dragging moves the window without changing its width and stops at the ends", () => {
+    expect(M.panWindow([200, 300], n, -0.5)).toEqual([150, 250]);
+    expect(M.panWindow([200, 300], n, 5)).toEqual([n - 101, n - 1]);
+    expect(M.panWindow([10, 110], n, -1)).toEqual([0, 100]);
   });
 });
 
@@ -262,13 +307,20 @@ describe("Mortgage screen", () => {
     expect(screen.getByTestId("mt-balance").textContent).toMatch(/^\$[\d,]+$/);
     expect(screen.getByTestId("esc-" + addMonths(monthOf(), -6))).toBeTruthy();
     expect(screen.getByTestId("wi-verdict").textContent).toMatch(/comes out \$[\d,]+ ahead|About the same/);
-    expect(screen.getByTestId("rf-breakeven").textContent).toMatch(/Break-even rate: \d\.\d{3}%/);
+    expect(screen.getByTestId("rf-breakeven").textContent).toMatch(/You need \d\.\d{3}% or lower to earn back \$6,000 by /);
+    expect(screen.getByTestId("rf-row-need")).toBeTruthy();
+    expect(screen.getByTestId("rf-row-m25").textContent).toMatch(/saved/);
     expect(screen.getByTestId("mt-chart-rates")).toBeTruthy();
     expect(screen.getByTestId("mt-chart-needed")).toBeTruthy();
     expect(screen.getByTestId("mt-market").textContent).toMatch(/made-up market data/);
     expect(screen.getByTestId("mt-needed").textContent).toMatch(/^\d+\.\d\d%$/);
+    expect(screen.getByTestId("mt-chart-needed").textContent).toMatch(/What the 10-year Treasury yield needs to do/);
+    expect(screen.getByTestId("mt-spread-help").textContent).toMatch(/gap between the 30-year mortgage average and the 10-year Treasury yield/);
     fireEvent.click(screen.getByTestId("mt-range-all"));
     expect(screen.getByTestId("mt-chart-rates").querySelectorAll("polyline").length).toBeGreaterThan(3);
+    fireEvent.click(screen.getByTestId("mt-range-3m"));
+    expect(screen.getByTestId("mt-range-3m").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("mt-window").textContent).toMatch(/ – /);
     // the Plan's mortgage line and the Balances account follow the loan
     fireEvent.click(screen.getByTestId("hx-tab-plan"));
     expect((await screen.findByTestId("line-amount-Mortgage (P&I + escrow)")).textContent).toBe("$1,828.76");
@@ -298,9 +350,15 @@ describe("Mortgage screen", () => {
     // the what-if and refinance boxes save on the loan record
     type("wi-extra", "200");
     await waitFor(() => expect(screen.getByTestId("wi-saved").textContent).toMatch(/^\$[\d,]+$/));
+    expect(screen.getByTestId("rf-breakeven").textContent).toMatch(/Type what the refinance would cost/);
+    expect(screen.queryByTestId("rf-rate")).toBe(null);
+    type("rf-closing", "5000");
+    fireEvent.click(screen.getByTestId("rf-by-pick")); // no planned sale on this loan: pick the month here
+    await waitFor(() => expect(screen.getByTestId("rf-breakeven").textContent).toMatch(/You need \d\.\d{3}% or lower to earn back \$5,000/));
     type("rf-rate", "5");
     await waitFor(() => expect(screen.getByTestId("rf-monthly").textContent).toMatch(/^\$\d+/));
-    await waitFor(async () => expect((await handle().list()).find((x) => x.Type === "loan").Data).toMatchObject({ amount: 200000, rate: 0.06, termMonths: 360, whatif: { extra: 200 }, refi: { rate: 0.05 } }));
+    expect(screen.getByTestId("rf-months").textContent).toMatch(/months \(|not by /); // 24 months is too short for $5,000 at 5% here
+    await waitFor(async () => expect((await handle().list()).find((x) => x.Type === "loan").Data).toMatchObject({ amount: 200000, rate: 0.06, termMonths: 360, whatif: { extra: 200 }, refi: { rate: 0.05, closing: 5000 } }));
     // sync: loan and escrow reach the Sheet scrambled; the market comes down; nothing is sent to the market tab
     be.urlFetch = (url) => { const id = new URL(url).searchParams.get("id"); return { code: 200, text: ["observation_date," + id, ...Array.from({ length: 120 }, (_, i) => `${new Date(Date.UTC(2024, 0, 4) + i * 7 * 86400000).toISOString().slice(0, 10)},${id === "MORTGAGE30US" ? "6.50" : id === "DGS10" ? "4.25" : "4.00"}`)].join("\n") }; };
     be.run("grimMarketFetchNow")();
@@ -315,7 +373,7 @@ describe("Mortgage screen", () => {
     for (const secret of ["200000", "1199", "escrow", "loan\"", "insurance"]) expect(sheet.includes(secret), secret).toBe(false);
     expect(be.sheets.has("budget_data")).toBe(false);
     expect(JSON.stringify(be.rows("budget_market"))).toBe(marketBefore);
-  });
+  }, 20000);
 
   it("demo mode with an older demo store offers the made-up loan, and Clear demo data leaves real records alone", async () => {
     setDemoOn(true);
